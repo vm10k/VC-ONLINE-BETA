@@ -239,7 +239,7 @@ static void BadExeMessage(ExeKind k)
 
 // ---------------------------------------------------------------- reglages
 struct Field { std::wstring text; RectF r; size_t maxLen; bool address; };
-static Field g_fields[2];   // 0 = pseudo, 1 = adresse
+static Field g_fields[4];
 static int g_focus = -1;
 
 static std::wstring PlayerIni() { return g_gameDir + L"coop-player.ini"; }
@@ -566,6 +566,8 @@ static void Layout()
 {
     g_fields[0].r = RectF(76, 276, 304, 36); g_fields[0].maxLen = 23; g_fields[0].address = false;
     g_fields[1].r = RectF(76, 338, 304, 36); g_fields[1].maxLen = 63; g_fields[1].address = true;
+    g_fields[2].r = RectF(456, 188, 252, 30); g_fields[2].maxLen = 30; g_fields[2].address = false;
+    g_fields[3].r = RectF(718, 188, 214, 30); g_fields[3].maxLen = 22; g_fields[3].address = false;
     g_btn[B_HOST].r = RectF(76, 390, 148, 46);
     g_btn[B_JOIN].r = RectF(232, 390, 148, 46);
     g_btn[B_PLAY].r = RectF(0, 0, 0, 0);          // (retire : le salon suffit, le menu COOP du jeu reste)
@@ -697,7 +699,7 @@ static void DrawField(Graphics &g, int i, const wchar_t *label)
     RectF tr(f.r.X + 12, f.r.Y, f.r.Width - 24, f.r.Height);
     std::wstring shown = f.text;
     bool placeholder = shown.empty() && g_focus != i;
-    if (placeholder) shown = f.address ? L"ex. 26.12.34.56" : L"Tommy";
+    if (placeholder) shown = i == 0 ? L"Tommy" : i == 1 ? L"71.239.22.45:51213" : i == 2 ? L"My Lobby" : L"Optional";
     Text(g, shown, tr, 15, FontStyleRegular, placeholder ? TH(placeholder) : kInk, StringAlignmentNear);
     if (g_focus == i && fmodf(g_time, 1.0f) < 0.55f) {
         FontFamily fam(L"Segoe UI");
@@ -1029,21 +1031,92 @@ static void DrawTabs(Graphics &g)
     }
 }
 
+static std::string ToHexA(const std::string &s)
+{
+    static const char hx[] = "0123456789abcdef";
+    std::string o;
+    for (unsigned char ch : s) { o += hx[ch >> 4]; o += hx[ch & 15]; }
+    return o;
+}
+struct ServerLobby { std::string id; std::wstring host, name, players; bool locked; int count; };
+static std::vector<ServerLobby> g_lobbies;
+static int g_selLobby = 0;
+static float g_lobbyScroll = 0;
+static std::atomic<bool> g_queryBusy(false);
+
 static void DrawDashboard(Graphics &g)
 {
     GraphicsPath pp; RoundRect(pp, kOptPanel, 18); SolidBrush bg(TH(panel)); g.FillPath(&bg, &pp); Pen border(TH(panelBorder), 1.5f); g.DrawPath(&border, &pp);
-    Text(g, L"LIVE SERVER DASHBOARD", RectF(460, 134, 470, 26), 16, FontStyleBold, kPink, StringAlignmentNear);
-    Text(g, L"VICE CITY ONLINE - 127 PLAYERS", RectF(460, 158, 470, 18), 11, FontStyleBold, kGrey, StringAlignmentNear);
-    RectF sb(460, 188, 472, 70); GraphicsPath sp; RoundRect(sp, sb, 12); SolidBrush sbb(TH(card)); g.FillPath(&sbb, &sp); Pen sbp(TH(cardBorder), 1.2f); g.DrawPath(&sbp, &sp);
-    std::wstring curStatus; EnterCriticalSection(&g_cs); curStatus = g_status; LeaveCriticalSection(&g_cs);
-    bool isOnline = (curStatus.find(L"Online") != std::wstring::npos);
-    SolidBrush dot(isOnline ? Color(255, 31, 142, 80) : Color(255, 180, 180, 180)); g.FillEllipse(&dot, sb.X + 16, sb.Y + 18, 12.0f, 12.0f);
-    Text(g, isOnline ? L"SESSION RUNNING" : L"SERVER IDLE", RectF(sb.X + 36, sb.Y + 14, 240, 20), 13, FontStyleBold, isOnline ? Color(255, 31, 142, 80) : kGrey, StringAlignmentNear);
-    Text(g, curStatus.empty() ? L"Querying server status2026" : curStatus, RectF(sb.X + 16, sb.Y + 38, 440, 20), 12, FontStyleBold, kInk, StringAlignmentNear);
-    RectF ib(460, 274, 472, 240); GraphicsPath ip; RoundRect(ip, ib, 12); SolidBrush ibb(TH(card)); g.FillPath(&ibb, &ip); Pen ibp(TH(cardBorder), 1.2f); g.DrawPath(&ibp, &ip);
-    Text(g, L"IN-GAME SHORTCUTS", RectF(ib.X + 16, ib.Y + 14, 440, 20), 12.5f, FontStyleBold, kPink, StringAlignmentNear);
-    const wchar_t *keys[] = { L"F1 : Help & Rules", L"F6 : First-Person Camera View", L"F7 : Choose Pedestrian / Story Outfit", L"F10 : Players, Vehicles & World Menu", L"T : Chat with other players", L"TAB (Hold) : Live Scoreboard & Ping", L"B : Mark destination for all players" };
-    for (int k = 0; k < 7; k++) Text(g, keys[k], RectF(ib.X + 16, ib.Y + 42 + k * 26.0f, 440, 20), 12, FontStyleRegular, kInk, StringAlignmentNear);
+    Text(g, L"PUBLIC LOBBIES", RectF(456, 126, 260, 26), 17, FontStyleBold, kPink, StringAlignmentNear);
+    std::vector<ServerLobby> list;
+    std::wstring curStatus;
+    EnterCriticalSection(&g_cs);
+    list = g_lobbies;
+    curStatus = g_status;
+    LeaveCriticalSection(&g_cs);
+    wchar_t cntBuf[64];
+    swprintf_s(cntBuf, L"%d Active", (int)list.size());
+    Text(g, cntBuf, RectF(720, 126, 212, 26), 12.5f, FontStyleBold, list.empty() ? kGrey : Color(255, 31, 142, 80), StringAlignmentFar);
+
+    DrawField(g, 2, L"LOBBY NAME (HOST)");
+    DrawField(g, 3, L"PASSWORD (HOST / JOIN)");
+
+    RectF listR(456, 228, 476, 184);
+    float maxSc = max(0.0f, (float)list.size() * 48.0f - listR.Height);
+    if (g_lobbyScroll > maxSc) g_lobbyScroll = maxSc;
+    if (list.empty()) {
+        GraphicsPath ep; RoundRect(ep, listR, 12); SolidBrush eb(TH(card)); g.FillPath(&eb, &ep); Pen epn(TH(cardBorder), 1.2f); g.DrawPath(&epn, &ep);
+        Text(g, curStatus.empty() ? L"Checking server..." : curStatus, RectF(listR.X + 16, listR.Y + 56, listR.Width - 32, 24), 13, FontStyleBold, kInk);
+        Text(g, L"No active lobbies yet. Enter an optional name/password above and click HOST!", RectF(listR.X + 16, listR.Y + 88, listR.Width - 32, 22), 11.5f, FontStyleRegular, kGrey);
+    } else {
+        if (g_selLobby >= (int)list.size()) g_selLobby = (int)list.size() - 1;
+        if (g_selLobby < 0) g_selLobby = 0;
+        g.SetClip(listR);
+        for (int i = 0; i < (int)list.size(); i++) {
+            RectF r(listR.X, listR.Y + i * 48.0f - g_lobbyScroll, listR.Width - 6, 42);
+            if (r.Y + r.Height < listR.Y || r.Y > listR.Y + listR.Height) continue;
+            bool sel = (i == g_selLobby);
+            GraphicsPath rp; RoundRect(rp, r, 10);
+            SolidBrush rb(sel ? TH(cardSel) : TH(card)); g.FillPath(&rb, &rp);
+            Pen rpn(sel ? kPink : TH(cardBorder), sel ? 1.8f : 1.1f); g.DrawPath(&rpn, &rp);
+            Text(g, list[i].name, RectF(r.X + 12, r.Y + 4, 240, 18), 13, FontStyleBold, kInk, StringAlignmentNear);
+            Text(g, L"Host: " + list[i].host, RectF(r.X + 12, r.Y + 21, 240, 16), 11, FontStyleRegular, kPink, StringAlignmentNear);
+            if (list[i].locked) {
+                RectF lr(r.X + r.Width - 138, r.Y + 11, 60, 20);
+                GraphicsPath lp; RoundRect(lp, lr, 8); SolidBrush lb(Color(45, 255, 141, 246)); g.FillPath(&lb, &lp);
+                Text(g, L"LOCKED", lr, 9.5f, FontStyleBold, kPink);
+            }
+            wchar_t pb[24]; swprintf_s(pb, L"%d / 127", list[i].count);
+            Text(g, pb, RectF(r.X + r.Width - 74, r.Y + 10, 64, 22), 12, FontStyleBold, Color(255, 31, 142, 80), StringAlignmentFar);
+        }
+        g.ResetClip();
+    }
+
+    RectF ib(456, 420, 476, 154); GraphicsPath ip; RoundRect(ip, ib, 12); SolidBrush ibb(TH(card)); g.FillPath(&ibb, &ip); Pen ibp(TH(cardBorder), 1.2f); g.DrawPath(&ibp, &ip);
+    if (!list.empty() && g_selLobby >= 0 && g_selLobby < (int)list.size()) {
+        const ServerLobby &sl = list[g_selLobby];
+        Text(g, L"PLAYERS IN SELECTED LOBBY (" + sl.name + L")", RectF(ib.X + 14, ib.Y + 10, 448, 20), 11.5f, FontStyleBold, kPink, StringAlignmentNear);
+        FontFamily fam(L"Segoe UI"); Font font(&fam, 12, FontStyleRegular, UnitPixel); StringFormat sf; SolidBrush inkB(kInk);
+        g.DrawString(sl.players.empty() ? sl.host.c_str() : sl.players.c_str(), -1, &font, RectF(ib.X + 14, ib.Y + 34, 448, 78), &sf, &inkB);
+        Text(g, sl.locked ? L"Locked: enter password above, then click JOIN GAME." : L"Open lobby: click JOIN GAME to spawn right in!", RectF(ib.X + 14, ib.Y + 122, 448, 20), 11, FontStyleBold, kGrey, StringAlignmentNear);
+    } else {
+        Text(g, L"IN-GAME SHORTCUTS", RectF(ib.X + 14, ib.Y + 10, 448, 20), 12, FontStyleBold, kPink, StringAlignmentNear);
+        const wchar_t *keys[] = { L"F1 : Help   |   F6 : First-Person   |   F7 : Outfit", L"F10 : Players & World Menu   |   T : Chat", L"TAB (Hold) : Live Scoreboard & Ping   |   B : Waypoint" };
+        for (int k = 0; k < 3; k++) Text(g, keys[k], RectF(ib.X + 14, ib.Y + 38 + k * 32.0f, 448, 22), 11.5f, FontStyleRegular, kInk, StringAlignmentNear);
+    }
+}
+static bool DashboardClick(float x, float y)
+{
+    if (!kOptPanel.Contains(x, y)) return false;
+    RectF listR(456, 228, 476, 184);
+    if (listR.Contains(x, y)) {
+        int idx = (int)((y - listR.Y + g_lobbyScroll) / 48.0f);
+        EnterCriticalSection(&g_cs);
+        int n = (int)g_lobbies.size();
+        LeaveCriticalSection(&g_cs);
+        if (idx >= 0 && idx < n) g_selLobby = idx;
+    }
+    return true;
 }
 static void DrawOptions(Graphics &g)
 {
@@ -2024,7 +2097,13 @@ static void HostStart()
     LobbyClose();
     wchar_t extra[32];
     if (slot > 0) swprintf_s(extra, L"-vccoop-partie %d", slot); else wcscpy_s(extra, L"-vccoop-partie nouvelle");
-    Launch(1, extra);
+    char rid[16]; wsprintfA(rid, "%06X", (unsigned)((GetTickCount() ^ GetCurrentProcessId()) & 0xFFFFFF));
+    std::wstring xtra = extra + L" -room " + Widen(rid);
+    std::string ln = Narrow(Trim(g_fields[2].text)), lp = Narrow(Trim(g_fields[3].text));
+    if (!ln.empty()) xtra += L" -lobbyhex " + Widen(ToHexA(ln));
+    if (!lp.empty()) xtra += L" -passhex " + Widen(ToHexA(lp));
+    Launch(1, xtra);
+
 }
 
 // --- invite
@@ -2189,9 +2268,36 @@ static DWORD WINAPI GuestThread(void *)
 static void LobbyJoin()
 {
     std::wstring addr = Trim(g_fields[1].text);
-    if (addr.empty()) { SetStatus(K_ERR, L"Enter the host address"); g_focus = 1; return; }
+    if (addr.empty()) { SetStatus(K_ERR, L"Enter server address"); g_focus = 1; return; }
+    ServerLobby sel;
+    bool hasSel = false;
+    EnterCriticalSection(&g_cs);
+    if (!g_lobbies.empty() && g_selLobby >= 0 && g_selLobby < (int)g_lobbies.size()) { sel = g_lobbies[g_selLobby]; hasSel = true; }
+    LeaveCriticalSection(&g_cs);
+    if (!hasSel) { SetStatus(K_ERR, L"No active lobbies on server"); return; }
+    std::string pass = Narrow(Trim(g_fields[3].text));
+    if (sel.locked) {
+        if (pass.empty()) { SetStatus(K_ERR, L"Lobby locked: enter Password on the right"); g_focus = 3; return; }
+        std::string saddr = Narrow(addr); int port = 51213; size_t col = saddr.find(':');
+        if (col != std::string::npos) { port = atoi(saddr.c_str() + col + 1); saddr = saddr.substr(0, col); }
+        addrinfo hints = {}, *res = NULL; hints.ai_family = AF_INET; hints.ai_socktype = SOCK_DGRAM;
+        if (getaddrinfo(saddr.c_str(), NULL, &hints, &res) == 0 && res) {
+            sockaddr_in to = *(sockaddr_in *)res->ai_addr; to.sin_port = htons((u_short)port); freeaddrinfo(res);
+            SOCKET q = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP); u_long nb = 1; ioctlsocket(q, FIONBIO, &nb);
+            std::string vp = "VCVP\t" + sel.id + "\t" + pass;
+            sendto(q, vp.data(), (int)vp.size(), 0, (const sockaddr *)&to, sizeof(to));
+            fd_set rd; FD_ZERO(&rd); FD_SET(q, &rd); timeval tv = { 0, 600000 };
+            char rbuf[32] = {};
+            if (select(0, &rd, NULL, NULL, &tv) > 0) recv(q, rbuf, sizeof(rbuf) - 1, 0);
+            closesocket(q);
+            if (!strncmp(rbuf, "BADPASS", 7)) { SetStatus(K_ERR, L"Wrong lobby password!"); g_focus = 3; return; }
+            if (!strncmp(rbuf, "NOTFOUND", 8)) { SetStatus(K_ERR, L"Lobby closed"); return; }
+        }
+    }
     SavePlayer();
-    Launch(2);
+    std::wstring extra = L"-room " + Widen(sel.id);
+    if (!pass.empty()) extra += L" -passhex " + Widen(ToHexA(pass));
+    Launch(2, extra);
 }
 static void GuestToggleReady()
 {
@@ -2201,44 +2307,64 @@ static void GuestToggleReady()
 }
 
 // Toutes les 2 s, l'hote mesure le ping de chacun.
+static DWORD WINAPI QueryThreadProc(void *)
+{
+    std::wstring addr = Trim(g_fields[1].text);
+    if (!addr.empty()) {
+        std::string saddr = Narrow(addr); int port = 51213; size_t col = saddr.find(':');
+        if (col != std::string::npos) { port = atoi(saddr.c_str() + col + 1); saddr = saddr.substr(0, col); }
+        addrinfo hints = {}, *res = NULL; hints.ai_family = AF_INET; hints.ai_socktype = SOCK_DGRAM;
+        if (getaddrinfo(saddr.c_str(), NULL, &hints, &res) == 0 && res) {
+            sockaddr_in to = *(sockaddr_in *)res->ai_addr; to.sin_port = htons((u_short)port); freeaddrinfo(res);
+            SOCKET q = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP); u_long nb = 1; ioctlsocket(q, FIONBIO, &nb);
+            sendto(q, "VCQL", 4, 0, (const sockaddr *)&to, sizeof(to));
+            fd_set rd; FD_ZERO(&rd); FD_SET(q, &rd); timeval tv = { 0, 500000 };
+            if (select(0, &rd, NULL, NULL, &tv) > 0) {
+                char buf[1400] = {};
+                int r = recv(q, buf, sizeof(buf) - 1, 0);
+                if (r > 0) {
+                    buf[r] = 0;
+                    std::vector<ServerLobby> parsed;
+                    std::string s(buf);
+                    size_t p = 0;
+                    while (p < s.size()) {
+                        size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size();
+                        std::string line = s.substr(p, e - p); p = e + 1;
+                        if (line.compare(0, 6, "LOBBY\t") == 0) {
+                            std::vector<std::string> cols; size_t a = 6;
+                            for (int k = 0; k < 6; k++) {
+                                size_t t = (k == 5) ? line.size() : line.find('\t', a);
+                                if (t == std::string::npos) t = line.size();
+                                cols.push_back(line.substr(a, t - a)); a = t + 1;
+                            }
+                            if (cols.size() >= 6) {
+                                ServerLobby lb;
+                                lb.id = cols[0]; lb.host = Widen(cols[1]); lb.name = Widen(cols[2]);
+                                lb.locked = (cols[3] == "1"); lb.count = atoi(cols[4].c_str()); lb.players = Widen(cols[5]);
+                                parsed.push_back(lb);
+                            }
+                        }
+                    }
+                    EnterCriticalSection(&g_cs); g_lobbies = parsed; LeaveCriticalSection(&g_cs);
+                    if (parsed.empty()) SetStatus(K_NORMAL, L"Server Ready - No Active Lobbies");
+                    else SetStatus(K_OK, L"Online - %d Active Lobby(s)", (int)parsed.size());
+                }
+            }
+            closesocket(q);
+        }
+    }
+    g_queryBusy = false;
+    return 0;
+}
 static void QueryServerLive()
 {
     static DWORD lastQ;
     DWORD now = GetTickCount();
-    if (now - lastQ < 2000 || g_state != ST_IDLE) return;
+    if (now - lastQ < 2500 || g_state != ST_IDLE || g_queryBusy) return;
     lastQ = now;
-    std::wstring addr = Trim(g_fields[1].text);
-    if (addr.empty()) return;
-    std::string saddr = Narrow(addr);
-    int port = 51213;
-    size_t colon = saddr.find(':');
-    if (colon != std::string::npos) { port = atoi(saddr.c_str() + colon + 1); saddr = saddr.substr(0, colon); }
-    addrinfo hints = {}, *res = NULL;
-    hints.ai_family = AF_INET; hints.ai_socktype = SOCK_DGRAM;
-    if (getaddrinfo(saddr.c_str(), NULL, &hints, &res) != 0 || !res) return;
-    sockaddr_in to = *(sockaddr_in *)res->ai_addr;
-    to.sin_port = htons((u_short)port);
-    freeaddrinfo(res);
-    SOCKET q = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    u_long nb = 1; ioctlsocket(q, FIONBIO, &nb);
-    sendto(q, "VCQI", 4, 0, (const sockaddr *)&to, sizeof(to));
-    fd_set rd; FD_ZERO(&rd); FD_SET(q, &rd);
-    timeval tv = { 0, 150000 };
-    if (select(0, &rd, NULL, NULL, &tv) > 0) {
-        char buf[128] = {};
-        int r = recv(q, buf, sizeof(buf) - 1, 0);
-        if (r > 0) {
-            buf[r] = 0;
-            if (strstr(buf, "ONLINE|HOST:")) {
-                char hname[64] = {}, pcount[32] = {};
-                sscanf(buf, "ONLINE|HOST:%[^|]|PLAYERS:%s", hname, pcount);
-                SetStatus(K_OK, L"Online \u00B7 Host: %S (%S)", hname, pcount);
-            } else if (strstr(buf, "IDLE|NO_HOST")) {
-                SetStatus(K_NORMAL, L"Server Ready \u00B7 No Host (Click Host)");
-            }
-        }
-    }
-    closesocket(q);
+    g_queryBusy = true;
+    HANDLE t = CreateThread(NULL, 0, QueryThreadProc, NULL, 0, NULL);
+    if (t) CloseHandle(t); else g_queryBusy = false;
 }
 static void LobbyTick()
 {
@@ -3305,7 +3431,8 @@ static int HitButton(float x, float y)
 static int HitField(float x, float y)
 {
     if (g_state != ST_IDLE || g_lobby != LB_NONE) return -1;
-    for (int i = 0; i < 2; i++) if (g_fields[i].r.Contains(x, y)) return i;
+    int lim = (g_tab < 0) ? 4 : 2;
+    for (int i = 0; i < lim; i++) if (g_fields[i].r.Contains(x, y)) return i;
     return -1;
 }
 
@@ -3384,6 +3511,12 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     }
     case WM_MOUSELEAVE: g_hot = -1; g_tabHot = -1; g_optHot = -1; g_tileHot = -1; g_arrowHot = 0; g_logRowHot = -1; return 0;
     case WM_MOUSEWHEEL:
+        if (g_tab < 0) {
+            float step = -(short)HIWORD(wp) / 120.0f * 48.0f;
+            EnterCriticalSection(&g_cs); float mx = max(0.0f, (float)g_lobbies.size() * 48.0f - 184.0f); LeaveCriticalSection(&g_cs);
+            g_lobbyScroll = min(max(g_lobbyScroll + step, 0.0f), mx);
+            return 0;
+        }
         if (g_tab >= 0) {
             float step = -(short)HIWORD(wp) / 120.0f * kRowH * 1.5f;
             g_scroll[g_tab] = min(max(g_scroll[g_tab] + step, 0.0f), MaxScroll(g_tab));
@@ -3408,6 +3541,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         if (g_tab == TAB_SKIN) { bool drag; if (SkinMouseDown(x, y, &drag)) { if (drag) SetCapture(h); return 0; } }
         if (g_tab == TAB_MODS) { bool drag; if (ModsMouseDown(x, y, &drag)) { if (drag) SetCapture(h); return 0; } }
         if (g_tab == TAB_LOGS && LogsMouseDown(x, y)) return 0;
+        if (g_tab < 0 && DashboardClick(x, y)) return 0;
         if (g_tab >= 0 && kOptPanel.Contains(x, y)) return 0;
         ReleaseCapture();
         SendMessageW(h, WM_NCLBUTTONDOWN, HTCAPTION, 0);   // glisser la fenetre
@@ -3431,8 +3565,8 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM wp, LPARAM lp)
             const wchar_t *s = d ? (const wchar_t *)GlobalLock(d) : NULL;
             if (s) { for (; *s && *s != L'\r' && *s != L'\n'; s++) TypeChar(*s); GlobalUnlock(d); }
             CloseClipboard();
-        } else if (wp == 9) { g_focus = g_focus == 0 ? 1 : 0; g_time = 0; }
-        else if (wp == 13) { if (g_focus == 1) Launch(2); else if (g_focus == 0) { g_focus = 1; g_time = 0; } }
+        } else if (wp == 9) { int mx = (g_tab < 0) ? 4 : 2; g_focus = (g_focus + 1) % mx; g_time = 0; }
+        else if (wp == 13) { if (g_focus == 1 || g_focus == 3) LobbyJoin(); else { g_focus = (g_focus + 1) % 4; g_time = 0; } }
         else if (wp == 27) g_focus = -1;
         else if (wp >= 32) TypeChar((wchar_t)wp);
         g_time = 0.2f;
