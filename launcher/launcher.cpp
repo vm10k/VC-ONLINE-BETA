@@ -1029,9 +1029,26 @@ static void DrawTabs(Graphics &g)
     }
 }
 
+static void DrawDashboard(Graphics &g)
+{
+    GraphicsPath pp; RoundRect(pp, kOptPanel, 18); SolidBrush bg(TH(panel)); g.FillPath(&bg, &pp); Pen border(TH(panelBorder), 1.5f); g.DrawPath(&border, &pp);
+    Text(g, L"LIVE SERVER DASHBOARD", RectF(460, 134, 470, 26), 16, FontStyleBold, kPink, StringAlignmentNear);
+    Text(g, L"VICE CITY ONLINE 00B7 127 PLAYERS", RectF(460, 158, 470, 18), 11, FontStyleBold, kGrey, StringAlignmentNear);
+    RectF sb(460, 188, 472, 70); GraphicsPath sp; RoundRect(sp, sb, 12); SolidBrush sbb(TH(card)); g.FillPath(&sbb, &sp); Pen sbp(TH(cardBorder), 1.2f); g.DrawPath(&sbp, &sp);
+    std::wstring curStatus; EnterCriticalSection(&g_cs); curStatus = g_status; LeaveCriticalSection(&g_cs);
+    bool isOnline = (curStatus.find(L"Online") != std::wstring::npos);
+    SolidBrush dot(isOnline ? Color(255, 31, 142, 80) : Color(255, 180, 180, 180)); g.FillEllipse(&dot, sb.X + 16, sb.Y + 18, 12.0f, 12.0f);
+    Text(g, isOnline ? L"SESSION RUNNING" : L"SERVER IDLE", RectF(sb.X + 36, sb.Y + 14, 240, 20), 13, FontStyleBold, isOnline ? Color(255, 31, 142, 80) : kGrey, StringAlignmentNear);
+    Text(g, curStatus.empty() ? L"Querying server status2026" : curStatus, RectF(sb.X + 16, sb.Y + 38, 440, 20), 12, FontStyleBold, kInk, StringAlignmentNear);
+    RectF ib(460, 274, 472, 240); GraphicsPath ip; RoundRect(ip, ib, 12); SolidBrush ibb(TH(card)); g.FillPath(&ibb, &ip); Pen ibp(TH(cardBorder), 1.2f); g.DrawPath(&ibp, &ip);
+    Text(g, L"IN-GAME SHORTCUTS", RectF(ib.X + 16, ib.Y + 14, 440, 20), 12.5f, FontStyleBold, kPink, StringAlignmentNear);
+    const wchar_t *keys[] = { L"F1 : Help & Rules", L"F6 : First-Person Camera View", L"F7 : Choose Pedestrian / Story Outfit", L"F10 : Players, Vehicles & World Menu", L"T : Chat with other players", L"TAB (Hold) : Live Scoreboard & Ping", L"B : Mark destination for all players" };
+    for (int k = 0; k < 7; k++) Text(g, keys[k], RectF(ib.X + 16, ib.Y + 42 + k * 26.0f, 440, 20), 12, FontStyleRegular, kInk, StringAlignmentNear);
+}
 static void DrawOptions(Graphics &g)
 {
-    if (g_tab < 0 || g_gameDir.empty()) return;
+    if (g_gameDir.empty()) return;
+    if (g_tab < 0) { DrawDashboard(g); return; }
     if (g_tab == TAB_LOBBY) { DrawLobby(g); return; }
     if (g_tab == TAB_SKIN) { DrawSkin(g); return; }
     if (g_tab == TAB_MODS) { DrawMods(g); return; }
@@ -2230,9 +2247,9 @@ static void QueryServerLive()
             if (strstr(buf, "ONLINE|HOST:")) {
                 char hname[64] = {}, pcount[32] = {};
                 sscanf(buf, "ONLINE|HOST:%[^|]|PLAYERS:%s", hname, pcount);
-                SetStatus(K_OK, L"En ligne \u00B7 H\u00F4te : %S (%S)", hname, pcount);
+                SetStatus(K_OK, L"Online \u00B7 Host: %S (%S)", hname, pcount);
             } else if (strstr(buf, "IDLE|NO_HOST")) {
-                SetStatus(K_NORMAL, L"Serveur pr\u00EAt \u00B7 Aucun h\u00F4te (clique H\u00E9berger)");
+                SetStatus(K_NORMAL, L"Server Ready \u00B7 No Host (Click Host)");
             }
         }
     }
@@ -2274,7 +2291,7 @@ static void DrawLobby(Graphics &g)
     int lobby = g_lobby;
 
     wchar_t head[96];
-    swprintf_s(head, T(L"%d / 4 joueurs", L"%d / 4 players"), (int)peers.size());
+    swprintf_s(head, T(L"%d / 127 players", L"%d / 127 players"), (int)peers.size());
     Text(g, T(L"SALON", L"LOBBY"), RectF(460, 126, 200, 26), 17, FontStyleBold, kInk, StringAlignmentNear);
     Text(g, head, RectF(700, 126, 232, 26), 13, FontStyleBold, kGrey, StringAlignmentFar);
     std::wstring sub;
@@ -3521,7 +3538,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
     InitializeCriticalSection(&g_scs);
     WSADATA wsa;
     WSAStartup(MAKEWORD(2, 2), &wsa);
-    g_fr = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_FRENCH;
+    g_fr = false;
     wchar_t self[MAX_PATH];
     GetModuleFileNameW(NULL, self, MAX_PATH);
     g_self = self;
@@ -3531,7 +3548,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
     // Langue : francais si Windows est en francais, anglais pour toute autre langue ; Langue=fr|en pour forcer.
     wchar_t lang[8] = L"";
     GetPrivateProfileStringW(L"Lanceur", L"Langue", L"", lang, 8, g_iniLauncher.c_str());
-    if (!_wcsicmp(lang, L"fr")) g_fr = true;
+    if (!_wcsicmp(lang, L"fr")) g_fr = false;
     else if (!_wcsicmp(lang, L"en")) g_fr = false;
     // Theme : Theme=clair|sombre, sinon celui des applications de Windows
     {
