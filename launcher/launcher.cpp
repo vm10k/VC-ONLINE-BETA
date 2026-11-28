@@ -248,11 +248,11 @@ static void LoadPlayer()
 {
     char v[128];
     std::string pj = Narrow(PlayerIni()), main = Narrow(g_gameDir + L"coop.ini");
-    GetPrivateProfileStringA("Vice City Online", "Pseudo", "Tommy", v, sizeof(v), main.c_str());
-    GetPrivateProfileStringA("Vice City Online", "Pseudo", v, v, sizeof(v), pj.c_str());
+    GetPrivateProfileStringA("VCCoop", "Pseudo", "Tommy", v, sizeof(v), main.c_str());
+    GetPrivateProfileStringA("VCCoop", "Pseudo", v, v, sizeof(v), pj.c_str());
     g_fields[0].text = Widen(v, CP_ACP);
-    GetPrivateProfileStringA("Vice City Online", "Adresse", "127.0.0.1", v, sizeof(v), main.c_str());
-    GetPrivateProfileStringA("Vice City Online", "Adresse", v, v, sizeof(v), pj.c_str());
+    GetPrivateProfileStringA("VCCoop", "Adresse", "127.0.0.1", v, sizeof(v), main.c_str());
+    GetPrivateProfileStringA("VCCoop", "Adresse", v, v, sizeof(v), pj.c_str());
     g_fields[1].text = Widen(v, CP_ACP);
 }
 
@@ -262,15 +262,15 @@ static void SavePlayer()
     std::string pj = Narrow(PlayerIni());
     std::wstring name = Trim(g_fields[0].text);
     if (name.empty()) name = L"Tommy";
-    WritePrivateProfileStringA("Vice City Online", "Pseudo", Narrow(name).c_str(), pj.c_str());
-    WritePrivateProfileStringA("Vice City Online", "Adresse", Narrow(Trim(g_fields[1].text)).c_str(), pj.c_str());
+    WritePrivateProfileStringA("VCCoop", "Pseudo", Narrow(name).c_str(), pj.c_str());
+    WritePrivateProfileStringA("VCCoop", "Adresse", Narrow(Trim(g_fields[1].text)).c_str(), pj.c_str());
 }
 
 static void LoadLocalVersion()
 {
     std::vector<unsigned char> d;
     g_localVer.clear();
-    if (!g_gameDir.empty() && ReadAll(g_gameDir + L"Vice City Online\\version.txt", d))
+    if (!g_gameDir.empty() && ReadAll(g_gameDir + L"VCCoop\\version.txt", d))
         g_localVer = Trim(Widen(std::string(d.begin(), d.end())));
     if (!g_gameDir.empty() && !FileExists(g_gameDir + L"dinput8.dll")) g_localVer.clear();
     if (g_localVer.empty() && !g_gameDir.empty() && FileExists(g_gameDir + L"dinput8.dll")) g_localVer = L"1.0";   // mod pas installe ici
@@ -440,7 +440,7 @@ static bool CopyTree(const std::wstring &src, const std::wstring &dst, bool *sel
         std::wstring s = src + L"\\" + n, d = dst + L"\\" + n;
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) { ok = CopyTree(s, d, selfReplaced, failed) && ok; continue; }
         if (!_wcsicmp(d.c_str(), (g_gameDir + L"coop.ini").c_str()) && FileExists(d)) { MergeIni(s, d); continue; }
-        if (!_wcsicmp(d.c_str(), (g_gameDir + L"Vice City Online\\version.txt").c_str())) continue;   // en dernier (UpdateThread)
+        if (!_wcsicmp(d.c_str(), (g_gameDir + L"VCCoop\\version.txt").c_str())) continue;   // en dernier (UpdateThread)
         if (!_wcsicmp(d.c_str(), g_self.c_str())) {
             std::wstring old = g_self + L".old";
             DeleteFileW(old.c_str());
@@ -526,7 +526,7 @@ static DWORD WINAPI UpdateThread(void *)
     std::wstring gd = g_gameDir.substr(0, g_gameDir.size() - 1);
     bool ok = CopyTree(ext, gd, &self, &failed);
     // version.txt seulement si tout est en place : une installation interrompue sera reprise au prochain lancement
-    if (ok && !CopyFileW((ext + L"\\Vice City Online\\version.txt").c_str(), (g_gameDir + L"Vice City Online\\version.txt").c_str(), FALSE)) { ok = false; failed = L"version.txt"; }
+    if (ok && !CopyFileW((ext + L"\\VCCoop\\version.txt").c_str(), (g_gameDir + L"VCCoop\\version.txt").c_str(), FALSE)) { ok = false; failed = L"version.txt"; }
     DeleteTree(work);
     g_progress = -1;
     if (!ok && g_copyError == ERROR_ACCESS_DENIED && !IsWritableDir(g_gameDir)) {
@@ -891,8 +891,8 @@ static void BuildOptions()
       L"Passants et voitures naissent plus loin et restent tant qu'on est dans la zone.", L"Pedestrians and cars spawn further away and stay while you are in range.", W_HOST);
     C(TAB_COOP, "DensitePopulation", 150, Range(50, 300, 25), L"Densit\u00E9 de population", L"Population density", {}, {}, L" %",
       L"Nombre de passants et de voitures en m\u00EAme temps. 100 % = jeu d'origine.", L"Number of pedestrians and cars at once. 100% = original game.", W_HOST);
-    T2(TAB_COOP, "ModsPartages", 0, L"Mods partag\u00E9s", L"Shared mods", L"Les fichiers de Vice City Online\\mods remplacent ceux du jeu et sont envoy\u00E9s aux invit\u00E9s.",
-       L"Files in Vice City Online\\mods replace the game's and are sent to guests.");
+    T2(TAB_COOP, "ModsPartages", 0, L"Mods partag\u00E9s", L"Shared mods", L"Les fichiers de VCCoop\\mods remplacent ceux du jeu et sont envoy\u00E9s aux invit\u00E9s.",
+       L"Files in VCCoop\\mods replace the game's and are sent to guests.");
     T2(TAB_COOP, "GarderArmes", 1, L"Garder ses armes", L"Keep weapons", L"Apr\u00E8s une mort ou une arrestation, l'invit\u00E9 garde ses armes et son argent.",
        L"After dying or being busted, the guest keeps weapons and money.", W_GUEST);
     T2(TAB_COOP, "ReapparitionHote", 0, L"R\u00E9appara\u00EEtre pr\u00E8s de l'h\u00F4te", L"Respawn near the host", L"Au lieu de l'h\u00F4pital (d\u00E9conseill\u00E9).",
@@ -900,15 +900,15 @@ static void BuildOptions()
 }
 
 static std::string GameIni() { return Narrow(g_gameDir + L"coop.ini"); }
-static int OptGet(const Opt &o) { return GetPrivateProfileIntA("Vice City Online", o.key, o.def, GameIni().c_str()); }
-static void OptSet(const Opt &o, int v) { char b[16]; wsprintfA(b, "%d", v); WritePrivateProfileStringA("Vice City Online", o.key, b, GameIni().c_str()); }
-static int RenderVal() { return g_gameDir.empty() ? 9 : GetPrivateProfileIntA("Vice City Online", "Rendu", 9, GameIni().c_str()); }
+static int OptGet(const Opt &o) { return GetPrivateProfileIntA("VCCoop", o.key, o.def, GameIni().c_str()); }
+static void OptSet(const Opt &o, int v) { char b[16]; wsprintfA(b, "%d", v); WritePrivateProfileStringA("VCCoop", o.key, b, GameIni().c_str()); }
+static int RenderVal() { return g_gameDir.empty() ? 9 : GetPrivateProfileIntA("VCCoop", "Rendu", 9, GameIni().c_str()); }
 static bool Modern() { int r = RenderVal(); return r == 9 || r == 12; }
 // Carte capable de ray tracing (DXR) : Vice City Online\vcrt64.exe --probe au demarrage (-1 : pas encore su, 0 : non, 1 : oui).
 static volatile int g_rtProbe = -1;
 static DWORD WINAPI RtProbeThread(void *)
 {
-    std::wstring exe = g_gameDir + L"Vice City Online\\vcrt64.exe";
+    std::wstring exe = g_gameDir + L"VCCoop\\vcrt64.exe";
     if (!FileExists(exe)) { g_rtProbe = 0; return 0; }
     std::wstring cmd = L"\"" + exe + L"\" --probe";
     STARTUPINFOW si = { sizeof si }; PROCESS_INFORMATION pi;
@@ -1227,7 +1227,7 @@ static void ParseNotes(const std::string &json)
 }
 static void NotesFetch()
 {
-    std::wstring cache = g_dir + L"Vice City Online\\notes-maj.json";
+    std::wstring cache = g_dir + L"VCCoop\\notes-maj.json";
     std::string json;
     if (HttpGet(L"https://api.github.com/repos/vm10k/test/releases?per_page=40", &json, L"", false) && json.find("\"tag_name\"") != std::string::npos) {
         HANDLE f = CreateFileW(cache.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
@@ -1688,26 +1688,26 @@ static bool RecvMsg(SOCKET s, std::string &out)
 static int LobbyPort()
 {
     std::string pj = Narrow(PlayerIni()), main = Narrow(g_gameDir + L"coop.ini");
-    int port = GetPrivateProfileIntA("Vice City Online", "Port", 7790, main.c_str());
-    return GetPrivateProfileIntA("Vice City Online", "Port", port, pj.c_str());
+    int port = GetPrivateProfileIntA("VCCoop", "Port", 7790, main.c_str());
+    return GetPrivateProfileIntA("VCCoop", "Port", port, pj.c_str());
 }
 static std::string MySkin()
 {
     char v[64];
     std::string pj = Narrow(PlayerIni()), main = Narrow(g_gameDir + L"coop.ini");
-    GetPrivateProfileStringA("Vice City Online", "Tenue", "", v, sizeof(v), main.c_str());
-    GetPrivateProfileStringA("Vice City Online", "Tenue", v, v, sizeof(v), pj.c_str());
+    GetPrivateProfileStringA("VCCoop", "Tenue", "", v, sizeof(v), main.c_str());
+    GetPrivateProfileStringA("VCCoop", "Tenue", v, v, sizeof(v), pj.c_str());
     return v;
 }
 static std::string MyName() { std::wstring n = Trim(g_fields[0].text); return Narrow(n.empty() ? L"Tommy" : n); }
-static bool SharedModsOn() { return GetPrivateProfileIntA("Vice City Online", "ModsPartages", 1, Narrow(g_gameDir + L"coop.ini").c_str()) != 0; }
+static bool SharedModsOn() { return GetPrivateProfileIntA("VCCoop", "ModsPartages", 1, Narrow(g_gameDir + L"coop.ini").c_str()) != 0; }
 
 // --- sauvegardes (hote) : <jeu>\GTA Vice City User Files (SauvegardesLocales=1) ou Mes documents\GTA Vice City User Files
 static void ReadSaves()
 {
     g_saves.clear();
     std::wstring dir;
-    if (GetPrivateProfileIntA("Vice City Online", "SauvegardesLocales", 1, Narrow(g_gameDir + L"coop.ini").c_str())) dir = g_gameDir + L"GTA Vice City User Files\\";
+    if (GetPrivateProfileIntA("VCCoop", "SauvegardesLocales", 1, Narrow(g_gameDir + L"coop.ini").c_str())) dir = g_gameDir + L"GTA Vice City User Files\\";
     else {
         wchar_t docs[MAX_PATH];
         if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_PERSONAL, NULL, 0, docs))) dir = std::wstring(docs) + L"\\GTA Vice City User Files\\";
@@ -1740,7 +1740,7 @@ static std::string ChoiceLabel()   // dans la langue de chacun
 
 // --- mods (meme empreinte que mods.cpp)
 struct ModFile { std::string rel; uint32_t size, hash; };
-static std::string ModsDirA() { return Narrow(g_gameDir) + "Vice City Online\\mods\\"; }
+static std::string ModsDirA() { return Narrow(g_gameDir) + "VCCoop\\mods\\"; }
 static bool HashFileA(const std::string &path, uint32_t &size, uint32_t &hash)
 {
     FILE *f = fopen(path.c_str(), "rb");
@@ -2542,7 +2542,7 @@ static void SkinSelect(int i)
     g_skinSel = i;
     name = g_skinList[i];
     LeaveCriticalSection(&g_scs);
-    WritePrivateProfileStringA("Vice City Online", "Tenue", name.c_str(), Narrow(PlayerIni()).c_str());   // celle du jeu (F7)
+    WritePrivateProfileStringA("VCCoop", "Tenue", name.c_str(), Narrow(PlayerIni()).c_str());   // celle du jeu (F7)
     if (g_lobby == LB_GUEST) { Wr w; w.u8(M_SKIN); w.str(name); GuestSend(w); }
     else if (g_lobby == LB_HOST) {
         EnterCriticalSection(&g_lcs);
@@ -2710,7 +2710,7 @@ static bool SkinMouseDown(float x, float y, bool *drag)
 // Un mod = une entree du dossier Vice City Online\mods (sous-dossier ou fichier). Desactive = deplace dans Vice City Online\mods-off : le
 // jeu (mods.cpp) et le salon ne lisent que Vice City Online\mods. Apercu 3D : le premier .dff du mod, avec son .txd (ou celui
 // du jeu du meme nom).
-static std::wstring ModsDirW(bool on) { return g_gameDir + (on ? L"Vice City Online\\mods\\" : L"Vice City Online\\mods-off\\"); }
+static std::wstring ModsDirW(bool on) { return g_gameDir + (on ? L"VCCoop\\mods\\" : L"VCCoop\\mods-off\\"); }
 // Archive de pack (nom.img + nom.dir) : un vehicule connu en est extrait (dossier temporaire) pour l'apercu 3D.
 static bool PackPreview(const std::wstring &img, const std::wstring &dirFile, ModEntry &e)
 {
@@ -2897,7 +2897,7 @@ static void DrawMods(Graphics &g)
         }
         LeaveCriticalSection(&g_scs);
     } else if (n) Text(g, T(L"Pas de mod\u00E8le 3D\n(conduite, couleurs\u2026)", L"No 3D model\n(handling, colours\u2026)"), RectF(kPrevR.X, kPrevR.Y + 120, kPrevR.Width, 60), 13, FontStyleRegular, kGrey);
-    else Text(g, T(L"Aucun mod dans\nVice City Online\\mods", L"No mods in\nVice City Online\\mods"), RectF(kPrevR.X, kPrevR.Y + 120, kPrevR.Width, 60), 13, FontStyleRegular, kGrey);
+    else Text(g, T(L"Aucun mod dans\nVCCoop\\mods", L"No mods in\nVCCoop\\mods"), RectF(kPrevR.X, kPrevR.Y + 120, kPrevR.Width, 60), 13, FontStyleRegular, kGrey);
     Text(g, selName, RectF(kPrevR.X + 10, kPrevR.Y + kPrevR.Height - 30, kPrevR.Width - 20, 24), 14, FontStyleBold, kInk);
 
     // liste
@@ -2952,8 +2952,8 @@ static void DrawMods(Graphics &g)
     sf.SetLineAlignment(StringAlignmentCenter);
     SolidBrush db(kGrey);
     const wchar_t *hint = g_lobby != LB_NONE ? T(L"Salon ouvert : ferme-le pour activer ou d\u00E9sactiver des mods.", L"Lobby open: close it to enable or disable mods.")
-                                             : T(L"Les mods actifs remplacent ceux du jeu et sont envoy\u00E9s aux invit\u00E9s. D\u00E9sactiv\u00E9s : rang\u00E9s dans Vice City Online\\mods-off.",
-                                                 L"Enabled mods replace the game's and are sent to guests. Disabled ones are moved to Vice City Online\\mods-off.");
+                                             : T(L"Les mods actifs remplacent ceux du jeu et sont envoy\u00E9s aux invit\u00E9s. D\u00E9sactiv\u00E9s : rang\u00E9s dans VCCoop\\mods-off.",
+                                                 L"Enabled mods replace the game's and are sent to guests. Disabled ones are moved to VCCoop\\mods-off.");
     g.DrawString(hint, -1, &font, RectF(kOptPanel.X + 20, 540, kOptPanel.Width - 40, 42), &sf, &db);
 }
 
@@ -3492,7 +3492,7 @@ static Bitmap *LoadPng(const wchar_t *file)
 {
     for (const std::wstring &d : { g_dir, g_gameDir }) {
         if (d.empty()) continue;
-        std::wstring p = d + L"Vice City Online\\interface\\" + file;
+        std::wstring p = d + L"VCCoop\\interface\\" + file;
         if (!FileExists(p)) continue;
         // Copie en memoire : Bitmap::FromFile garde le fichier ouvert, et la mise a jour doit pouvoir le remplacer.
         Bitmap *b = Bitmap::FromFile(p.c_str());
