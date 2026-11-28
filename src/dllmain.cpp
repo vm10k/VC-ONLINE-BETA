@@ -209,8 +209,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID)
 
     if (!IsVersion10()) {
         Log("gta-vc.exe n'est pas la version 1.0 : Vice City Online desactive");
-        MessageBoxA(NULL, "Vice City Online a besoin de gta-vc.exe version 1.0.
-Le mod est desactive.", "Vice City Online", MB_ICONWARNING);
+        MessageBoxA(NULL, "Vice City Online a besoin de gta-vc.exe version 1.0.\nLe mod est desactive.", "Vice City Online", MB_ICONWARNING);
         return TRUE;
     }
     StartWatchdog();

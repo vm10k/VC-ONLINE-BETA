@@ -619,7 +619,7 @@ void NetKeepAlive()
     if (g_sock == INVALID_SOCKET || g_localId < 0) return;
     MsgPing p = { MSG_PING, GetTickCount() };
     if (g_cfg.host) {
-        if (g_useRelay) char vchr[32] = "VCHR"; lstrcpynA(vchr + 4, g_cfg.playerName, sizeof(vchr) - 4); sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
+        if (g_useRelay) { char vchr[32] = "VCHR"; lstrcpynA(vchr + 4, g_cfg.playerName, sizeof(vchr) - 4); sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr)); }
         for (int i = 1; i < MAX_PLAYERS; i++) if (g_players[i].connected) SendTo(g_peerAddr[i], &p, sizeof(p));
     }
     else SendTo(g_hostAddr, &p, sizeof(p));
