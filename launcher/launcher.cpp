@@ -1033,7 +1033,7 @@ static void DrawDashboard(Graphics &g)
 {
     GraphicsPath pp; RoundRect(pp, kOptPanel, 18); SolidBrush bg(TH(panel)); g.FillPath(&bg, &pp); Pen border(TH(panelBorder), 1.5f); g.DrawPath(&border, &pp);
     Text(g, L"LIVE SERVER DASHBOARD", RectF(460, 134, 470, 26), 16, FontStyleBold, kPink, StringAlignmentNear);
-    Text(g, L"VICE CITY ONLINE 00B7 127 PLAYERS", RectF(460, 158, 470, 18), 11, FontStyleBold, kGrey, StringAlignmentNear);
+    Text(g, L"VICE CITY ONLINE - 127 PLAYERS", RectF(460, 158, 470, 18), 11, FontStyleBold, kGrey, StringAlignmentNear);
     RectF sb(460, 188, 472, 70); GraphicsPath sp; RoundRect(sp, sb, 12); SolidBrush sbb(TH(card)); g.FillPath(&sbb, &sp); Pen sbp(TH(cardBorder), 1.2f); g.DrawPath(&sbp, &sp);
     std::wstring curStatus; EnterCriticalSection(&g_cs); curStatus = g_status; LeaveCriticalSection(&g_cs);
     bool isOnline = (curStatus.find(L"Online") != std::wstring::npos);
@@ -2189,24 +2189,9 @@ static DWORD WINAPI GuestThread(void *)
 static void LobbyJoin()
 {
     std::wstring addr = Trim(g_fields[1].text);
-    if (addr.empty()) { SetStatus(K_ERR, T(L"Entre l'adresse de l'h\u00F4te", L"Enter the host address")); g_focus = 1; return; }
-    size_t colon = addr.find(L':');   // adresse:port accepte
-    g_lobbyPort = LobbyPort();
-    g_lobbyAddr = addr;
-    if (colon != std::wstring::npos) { g_lobbyAddr = addr.substr(0, colon); g_lobbyPort = _wtoi(addr.c_str() + colon + 1); }
+    if (addr.empty()) { SetStatus(K_ERR, L"Enter the host address"); g_focus = 1; return; }
     SavePlayer();
-    g_meReady = false;
-    g_myMods = -1;
-    EnterCriticalSection(&g_lcs);
-    g_peers.clear();
-    g_lobbyChoiceLabel.clear();
-    LeaveCriticalSection(&g_lcs);
-    g_lobby = LB_CONNECTING;
-    g_tab = TAB_LOBBY;
-    LayoutTabs();
-    SetStatus(K_NORMAL, T(L"Connexion au salon de %s\u2026", L"Connecting to %s's lobby\u2026"), g_lobbyAddr.c_str());
-    HANDLE t = CreateThread(NULL, 0, GuestThread, NULL, 0, NULL);
-    if (t) CloseHandle(t);
+    Launch(2);
 }
 static void GuestToggleReady()
 {
