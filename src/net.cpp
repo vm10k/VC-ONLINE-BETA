@@ -296,7 +296,7 @@ bool NetStart()
                 g_relayAddr.sin_port = htons((u_short)rPort);
                 freeaddrinfo(res);
                 g_useRelay = true;
-                sendto(g_sock, "VCHR", 4, 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
+                char vchr[32] = "VCHR"; lstrcpynA(vchr + 4, g_cfg.playerName, sizeof(vchr) - 4); sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
                 Log("reseau : relais %s:%d", rHost, rPort);
             }
         }
@@ -583,7 +583,7 @@ void NetPoll()
     uint32_t now = GetTickCount();
     if (g_cfg.host) {
         static uint32_t lastRelay;
-        if (g_useRelay && now - lastRelay > 2000) { lastRelay = now; sendto(g_sock, "VCHR", 4, 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr)); }
+        if (g_useRelay && now - lastRelay > 2000) { lastRelay = now; char vchr[32] = "VCHR"; lstrcpynA(vchr + 4, g_cfg.playerName, sizeof(vchr) - 4); sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr)); }
         for (int i = 1; i < MAX_PLAYERS; i++) if (g_players[i].connected) RlResend(i, now);
     }
     else if (g_localId >= 0) RlResend(0, now);
@@ -619,7 +619,7 @@ void NetKeepAlive()
     if (g_sock == INVALID_SOCKET || g_localId < 0) return;
     MsgPing p = { MSG_PING, GetTickCount() };
     if (g_cfg.host) {
-        if (g_useRelay) sendto(g_sock, "VCHR", 4, 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
+        if (g_useRelay) char vchr[32] = "VCHR"; lstrcpynA(vchr + 4, g_cfg.playerName, sizeof(vchr) - 4); sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
         for (int i = 1; i < MAX_PLAYERS; i++) if (g_players[i].connected) SendTo(g_peerAddr[i], &p, sizeof(p));
     }
     else SendTo(g_hostAddr, &p, sizeof(p));

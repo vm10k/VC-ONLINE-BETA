@@ -204,12 +204,13 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID)
     wsprintfA(logPath, "%svccoop.log", GameDir());
     LogInit(logPath);
     LoadConfig();
-    Log("VCCoop %s charge, dossier %s", VCCOOP_VERSION, GameDir());
+    Log("Vice City Online %s charge, dossier %s", VCCOOP_VERSION, GameDir());
     InstallCrashLog();
 
     if (!IsVersion10()) {
-        Log("gta-vc.exe n'est pas la version 1.0 : VCCoop desactive");
-        MessageBoxA(NULL, "VCCoop a besoin de gta-vc.exe en version 1.0.\nLe mod est desactive.", "VCCoop", MB_ICONWARNING);
+        Log("gta-vc.exe n'est pas la version 1.0 : Vice City Online desactive");
+        MessageBoxA(NULL, "Vice City Online a besoin de gta-vc.exe version 1.0.
+Le mod est desactive.", "Vice City Online", MB_ICONWARNING);
         return TRUE;
     }
     StartWatchdog();
