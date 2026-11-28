@@ -6,9 +6,9 @@
 //    accepte (meme signature que dllmain.cpp IsVersion10) ; Steam, GOG, 1.1 : message, sans lien.
 //  - A chaque lancement : derniere version publiee sur GitHub (Parricidium/VCCoop, releases/latest). Plus recente
 //    que VCCoop\version.txt (ou mod absent) : telechargement du zip, extraction (tar.exe de Windows), copie dans le
-//    dossier du jeu. coop.ini de l'utilisateur garde ses valeurs (seules les cles nouvelles sont ajoutees) ;
-//    coop-player.ini n'est pas dans le paquet. Le lanceur se remplace lui-meme (renomme en .old) puis se relance.
-//  - Heberger / Rejoindre / Jouer : lance le jeu (-coop hote | -coop invite <adresse> | rien) puis reste affiche
+//    dossier du jeu. vccoop.ini de l'utilisateur garde ses valeurs (seules les cles nouvelles sont ajoutees) ;
+//    vccoop-joueur.ini n'est pas dans le paquet. Le lanceur se remplace lui-meme (renomme en .old) puis se relance.
+//  - Heberger / Rejoindre / Jouer : lance le jeu (-vccoop hote | -vccoop invite <adresse> | rien) puis reste affiche
 //    en ecran d'attente jusqu'a ce que la fenetre du jeu apparaisse.
 //
 // Options de ligne de commande (tests) : /capture <png> <menu|attente|sansexe|maj> ; /check <exe> (code de sortie :
@@ -242,12 +242,12 @@ struct Field { std::wstring text; RectF r; size_t maxLen; bool address; };
 static Field g_fields[2];   // 0 = pseudo, 1 = adresse
 static int g_focus = -1;
 
-static std::wstring PlayerIni() { return g_gameDir + L"coop-player.ini"; }
+static std::wstring PlayerIni() { return g_gameDir + L"vccoop-joueur.ini"; }
 
 static void LoadPlayer()
 {
     char v[128];
-    std::string pj = Narrow(PlayerIni()), main = Narrow(g_gameDir + L"coop.ini");
+    std::string pj = Narrow(PlayerIni()), main = Narrow(g_gameDir + L"vccoop.ini");
     GetPrivateProfileStringA("VCCoop", "Pseudo", "Tommy", v, sizeof(v), main.c_str());
     GetPrivateProfileStringA("VCCoop", "Pseudo", v, v, sizeof(v), pj.c_str());
     g_fields[0].text = Widen(v, CP_ACP);
@@ -400,7 +400,7 @@ static void DeleteTree(const std::wstring &dir)
     RemoveDirectoryW(dir.c_str());
 }
 
-// coop.ini deja la : garde les valeurs de l'utilisateur, ajoute seulement les cles apparues dans la nouvelle version.
+// vccoop.ini deja la : garde les valeurs de l'utilisateur, ajoute seulement les cles apparues dans la nouvelle version.
 static void MergeIni(const std::wstring &newIni, const std::wstring &userIni)
 {
     std::vector<unsigned char> d;
@@ -438,7 +438,7 @@ static bool CopyTree(const std::wstring &src, const std::wstring &dst, bool *sel
         if (n == L"." || n == L"..") continue;
         std::wstring s = src + L"\\" + n, d = dst + L"\\" + n;
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) { ok = CopyTree(s, d, selfReplaced, failed) && ok; continue; }
-        if (!_wcsicmp(d.c_str(), (g_gameDir + L"coop.ini").c_str()) && FileExists(d)) { MergeIni(s, d); continue; }
+        if (!_wcsicmp(d.c_str(), (g_gameDir + L"vccoop.ini").c_str()) && FileExists(d)) { MergeIni(s, d); continue; }
         if (!_wcsicmp(d.c_str(), (g_gameDir + L"VCCoop\\version.txt").c_str())) continue;   // en dernier (UpdateThread)
         if (!_wcsicmp(d.c_str(), g_self.c_str())) {
             std::wstring old = g_self + L".old";
@@ -464,8 +464,8 @@ static bool IsWritableDir(const std::wstring &dir)
 }
 
 static DWORD WINAPI UpdateThread(void *)
+{
     g_busy = false; g_progress = -1; SetStatus(K_NORMAL, L""); return 0;
-    SetStatus(K_NORMAL, T(L"Recherche de mises \u00E0 jour\u2026", L"Checking for updates\u2026"));
     g_progress = -2;
     std::string json;
     std::wstring local = g_localVer;
@@ -572,7 +572,7 @@ static void Layout()
     g_btn[B_MIN].r = RectF(904, 76, 28, 28);
     g_btn[B_THEME].r = RectF(62, 100, 26, 26);   // coin du panneau, a gauche du logo
     g_btn[B_LOGS].r = RectF(368, 100, 26, 26);   // coin oppose : page des journaux
-    g_btn[B_GITHUB].r = RectF(0, 0, 0, 0);
+    g_btn[B_GITHUB].r = RectF(-9999, -9999, 0, 0);  // sous le logo : la page GitHub de JD
 }
 
 static void UpdateButtons()
@@ -731,7 +731,7 @@ static void DrawBar(Graphics &g, RectF r, float p)
 }
 
 
-// ---------------------------------------------------------------- options (coop.ini du jeu)
+// ---------------------------------------------------------------- options (vccoop.ini du jeu)
 // Les memes cles que le menu COOP du jeu (menu.cpp SaveIni) et que dllmain.cpp LoadConfig, memes valeurs par defaut ;
 // ecrites tout de suite, prises au prochain lancement. Onglets RENDU et EFFETS : seulement avec Rendu=9 (Direct3D 9).
 enum { TAB_VIDEO, TAB_RENDER, TAB_FX, TAB_COOP, TAB_LOBBY, TAB_SKIN, TAB_MODS, TAB_NOTES, TAB_RT, TAB_LOGS, TAB_COUNT };   // (TAB_LOGS : page du bouton journaux, pas d'onglet)
@@ -896,7 +896,7 @@ static void BuildOptions()
        L"Instead of the hospital (not recommended).", W_GUEST);
 }
 
-static std::string GameIni() { return Narrow(g_gameDir + L"coop.ini"); }
+static std::string GameIni() { return Narrow(g_gameDir + L"vccoop.ini"); }
 static int OptGet(const Opt &o) { return GetPrivateProfileIntA("VCCoop", o.key, o.def, GameIni().c_str()); }
 static void OptSet(const Opt &o, int v) { char b[16]; wsprintfA(b, "%d", v); WritePrivateProfileStringA("VCCoop", o.key, b, GameIni().c_str()); }
 static int RenderVal() { return g_gameDir.empty() ? 9 : GetPrivateProfileIntA("VCCoop", "Rendu", 9, GameIni().c_str()); }
@@ -1225,7 +1225,7 @@ static void NotesFetch()
     g_notesDone = true;
 }
 static DWORD WINAPI NotesThread(void *) { NotesFetch(); return 0; }
-    return 0;
+
 static std::wstring NewestNote()
 {
     EnterCriticalSection(&g_cs);
@@ -1439,7 +1439,7 @@ static void DrawUI(Graphics &g)
     Text(g, T(L"N\u00E9cessite une copie l\u00E9gale de GTA: Vice City.", L"Requires a legal copy of GTA: Vice City."), RectF(56, 536, 344, 14), 10, FontStyleRegular, lg);
     // GitHub : pastille sombre sous le logo, chat d'octocat en silhouette, vers la page de JD
     {
-        Button &b = g_btn[B_GITHUB]; if (false)
+        Button &b = g_btn[B_GITHUB];
         GraphicsPath p;
         RoundRect(p, b.r, b.r.Height / 2);
         SolidBrush fill(Mix(TH(pill), kPink, b.hover));
@@ -1560,8 +1560,8 @@ static void Launch(int mode, const std::wstring &extra = L"")
     }
     SavePlayer();
     std::wstring args;
-    if (mode == 1) args = L"-coop hote";
-    else if (mode == 2) args = L"-coop invite " + addr;
+    if (mode == 1) args = L"-vccoop hote";
+    else if (mode == 2) args = L"-vccoop invite " + addr;
     if (!extra.empty()) args += L" " + extra;
     // Lance comme un double-clic dans l'explorateur : les modes de compatibilite de l'exe (Windows XP, "executer en
     // tant qu'administrateur") exigent parfois l'administrateur ; CreateProcess echoue alors (erreur 740), ShellExecuteEx
@@ -1597,11 +1597,11 @@ static void Launch(int mode, const std::wstring &extra = L"")
 
 
 // ---------------------------------------------------------------- salon
-// Le lanceur de l'hote ouvre un salon en TCP sur le port du jeu (celui de coop-player.ini / coop.ini). Chaque
+// Le lanceur de l'hote ouvre un salon en TCP sur le port du jeu (celui de vccoop-joueur.ini / vccoop.ini). Chaque
 // connexion commence par 4 octets :
 //  - "VCL1" : salon. Messages [u16 longueur][u8 type][...] : HELLO (version, pseudo, tenue) -> WELCOME (numero) ou
 //    REJECT (raison) ; STATE (joueurs : pret, % des mods, ping ; choix de partie) ; READY ; PROGRESS ; PING / PONG ;
-//    GO (l'hote lance : chaque lanceur demarre son jeu, l'hote avec -coop-partie, les invites avec -coop invite).
+//    GO (l'hote lance : chaque lanceur demarre son jeu, l'hote avec -vccoop-partie, les invites avec -vccoop invite).
 //  - "VCM1" : mods partages, meme protocole que le mod en jeu (mods.cpp) : manifeste (chemin, taille, empreinte FNV-1a)
 //    puis "GET " par fichier. L'invite telecharge dans son VCCoop\mods avant le lancement ; son % part a l'hote, qui le
 //    montre a tous.
@@ -1674,27 +1674,27 @@ static bool RecvMsg(SOCKET s, std::string &out)
 
 static int LobbyPort()
 {
-    std::string pj = Narrow(PlayerIni()), main = Narrow(g_gameDir + L"coop.ini");
+    std::string pj = Narrow(PlayerIni()), main = Narrow(g_gameDir + L"vccoop.ini");
     int port = GetPrivateProfileIntA("VCCoop", "Port", 7790, main.c_str());
     return GetPrivateProfileIntA("VCCoop", "Port", port, pj.c_str());
 }
 static std::string MySkin()
 {
     char v[64];
-    std::string pj = Narrow(PlayerIni()), main = Narrow(g_gameDir + L"coop.ini");
+    std::string pj = Narrow(PlayerIni()), main = Narrow(g_gameDir + L"vccoop.ini");
     GetPrivateProfileStringA("VCCoop", "Tenue", "", v, sizeof(v), main.c_str());
     GetPrivateProfileStringA("VCCoop", "Tenue", v, v, sizeof(v), pj.c_str());
     return v;
 }
 static std::string MyName() { std::wstring n = Trim(g_fields[0].text); return Narrow(n.empty() ? L"Tommy" : n); }
-static bool SharedModsOn() { return GetPrivateProfileIntA("VCCoop", "ModsPartages", 1, Narrow(g_gameDir + L"coop.ini").c_str()) != 0; }
+static bool SharedModsOn() { return GetPrivateProfileIntA("VCCoop", "ModsPartages", 1, Narrow(g_gameDir + L"vccoop.ini").c_str()) != 0; }
 
 // --- sauvegardes (hote) : <jeu>\GTA Vice City User Files (SauvegardesLocales=1) ou Mes documents\GTA Vice City User Files
 static void ReadSaves()
 {
     g_saves.clear();
     std::wstring dir;
-    if (GetPrivateProfileIntA("VCCoop", "SauvegardesLocales", 1, Narrow(g_gameDir + L"coop.ini").c_str())) dir = g_gameDir + L"GTA Vice City User Files\\";
+    if (GetPrivateProfileIntA("VCCoop", "SauvegardesLocales", 1, Narrow(g_gameDir + L"vccoop.ini").c_str())) dir = g_gameDir + L"GTA Vice City User Files\\";
     else {
         wchar_t docs[MAX_PATH];
         if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_PERSONAL, NULL, 0, docs))) dir = std::wstring(docs) + L"\\GTA Vice City User Files\\";
@@ -2010,7 +2010,7 @@ static void HostStart()
     }
     LobbyClose();
     wchar_t extra[32];
-    if (slot > 0) swprintf_s(extra, L"-coop-partie %d", slot); else wcscpy_s(extra, L"-coop-partie nouvelle");
+    if (slot > 0) swprintf_s(extra, L"-vccoop-partie %d", slot); else wcscpy_s(extra, L"-vccoop-partie nouvelle");
     Launch(1, extra);
 }
 
@@ -2238,7 +2238,7 @@ static void DrawLobby(Graphics &g)
     int lobby = g_lobby;
 
     wchar_t head[96];
-    swprintf_s(head, T(L"%d / 10 joueurs", L"%d / 10 players"), (int)peers.size());
+    swprintf_s(head, T(L"%d / 10 joueurs", L"%d / 4 players"), (int)peers.size());
     Text(g, T(L"SALON", L"LOBBY"), RectF(460, 126, 200, 26), 17, FontStyleBold, kInk, StringAlignmentNear);
     Text(g, head, RectF(700, 126, 232, 26), 13, FontStyleBold, kGrey, StringAlignmentFar);
     std::wstring sub;
@@ -2469,7 +2469,7 @@ static DWORD WINAPI PortraitThread(void *)
     }
 }
 
-// Catalogue du jeu choisi : liste des tenues, selection = Tenue de coop-player.ini.
+// Catalogue du jeu choisi : liste des tenues, selection = Tenue de vccoop-joueur.ini.
 static void SkinsInit()
 {
     static bool threads;
@@ -3209,7 +3209,7 @@ static void OnButton(int id)
         else if (g_lobby == LB_NONE) LobbyHost();
         break;
     case B_JOIN:
-        if (g_lobby != LB_NONE) { LobbyClose(); SetStatus(K_NORMAL, L""); }
+        if (g_lobby != LB_NONE) { LobbyClose(); SetStatus(K_NORMAL, L"VCCoop %s", g_localVer.c_str()); }
         else if (g_joinFallback) { g_joinFallback = false; Launch(2); }
         else LobbyJoin();
         break;
@@ -3535,7 +3535,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
     SkinsInit();
     if (g_exeKind == EXE_MISSING) SetStatus(K_ERR, T(L"Choisis ton gta-vc.exe (version 1.0)", L"Choose your gta-vc.exe (version 1.0)"));
     else if (g_exeKind != EXE_OK) SetStatus(K_ERR, T(L"Ce gta-vc.exe n'est pas la version 1.0", L"This gta-vc.exe is not version 1.0"));
-    else SetStatus(K_NORMAL, L"");
+    else SetStatus(K_NORMAL, L"VCCoop %s", g_localVer.empty() ? L"" : g_localVer.c_str());
 
     // /maj <exe> <journal> : verification + mise a jour sans fenetre (tests) ; journal = etat final
     if (argc >= 4 && !_wcsicmp(argv[1], L"/maj")) {
@@ -3617,7 +3617,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
         return 0;
     }
 
-    // /testoptions <journal> : fait avancer quelques options (test de l'ecriture dans coop.ini)
+    // /testoptions <journal> : fait avancer quelques options (test de l'ecriture dans vccoop.ini)
     if (argc >= 3 && !_wcsicmp(argv[1], L"/testoptions")) {
         FILE *f = _wfopen(argv[2], L"w, ccs=UTF-8");
         auto find = [](const char *k) { for (int i = 0; i < (int)g_opts.size(); i++) if (!strcmp(g_opts[i].key, k)) return i; return -1; };
