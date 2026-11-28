@@ -62,16 +62,16 @@ static void LoadConfig()
     g_cfg.drawDistance = GetPrivateProfileIntA("VCCoop", "DistanceAffichage", 200, ini);
     g_cfg.zonePop = GetPrivateProfileIntA("VCCoop", "ZonePopulation", 150, ini);
     g_cfg.popDensity = GetPrivateProfileIntA("VCCoop", "DensitePopulation", 150, ini);
-    g_cfg.ragdoll = GetPrivateProfileIntA("VCCoop", "CorpsMous", 1, ini) != 0;
+    g_cfg.ragdoll = GetPrivateProfileIntA("VCCoop", "CorpsMous", 0, ini) != 0;
     if (g_cfg.popDensity < 50) g_cfg.popDensity = 50;
     if (g_cfg.popDensity > 300) g_cfg.popDensity = 300;
     if (g_cfg.zonePop < 100) g_cfg.zonePop = 100;
     if (g_cfg.zonePop > 200) g_cfg.zonePop = 200;
-    g_cfg.msaa = GetPrivateProfileIntA("VCCoop", "Anticrenelage", 4, ini);
-    g_cfg.aniso = GetPrivateProfileIntA("VCCoop", "FiltrageAnisotrope", 1, ini) != 0;
+    g_cfg.msaa = GetPrivateProfileIntA("VCCoop", "Anticrenelage", 0, ini);
+    g_cfg.aniso = GetPrivateProfileIntA("VCCoop", "FiltrageAnisotrope", 0, ini) != 0;
     g_cfg.sunShadows = GetPrivateProfileIntA("VCCoop", "OmbresSoleil", 1, ini) != 0;
     g_cfg.shadowRes = GetPrivateProfileIntA("VCCoop", "OmbresResolution", 4096, ini);
-    g_cfg.renderer = GetPrivateProfileIntA("VCCoop", "Rendu", 9, ini);
+    g_cfg.renderer = GetPrivateProfileIntA("VCCoop", "Rendu", 8, ini);
     if (g_cfg.renderer != 8 && g_cfg.renderer != 12) g_cfg.renderer = 9;
     g_cfg.rtShadows = GetPrivateProfileIntA("VCCoop", "RTOmbres", 1, ini) != 0;
     g_cfg.rtRays = GetPrivateProfileIntA("VCCoop", "RTRayons", 4, ini);
@@ -109,7 +109,7 @@ static void LoadConfig()
     g_cfg.lampLights = GetPrivateProfileIntA("VCCoop", "LampadairesEclairent", 1, ini) != 0;
     g_cfg.wetRoads = GetPrivateProfileIntA("VCCoop", "RoutesMouillees", 1, ini) != 0;
     g_cfg.sunRays = GetPrivateProfileIntA("VCCoop", "RayonsSoleil", 1, ini) != 0;
-    g_cfg.windPlants = GetPrivateProfileIntA("VCCoop", "VegetationVent", 1, ini) != 0;
+    g_cfg.windPlants = GetPrivateProfileIntA("VCCoop", "VegetationVent", 0, ini) != 0;
     g_cfg.beams = GetPrivateProfileIntA("VCCoop", "FaisceauxPhares", 1, ini) != 0;
     g_cfg.haze = GetPrivateProfileIntA("VCCoop", "Brume", 1, ini) != 0;
     g_cfg.carReflections = GetPrivateProfileIntA("VCCoop", "RefletsVoitures", 1, ini) != 0;
@@ -127,7 +127,7 @@ static void LoadConfig()
     }
     g_cfg.camSensitivity = GetPrivateProfileIntA("VCCoop", "SensibiliteCamera", 100, ini) / 100.0f;
     g_cfg.showNames = GetPrivateProfileIntA("VCCoop", "AfficherPseudos", 1, ini) != 0;
-    g_cfg.sharedMods = GetPrivateProfileIntA("VCCoop", "ModsPartages", 1, ini) != 0;
+    g_cfg.sharedMods = false;
     GetPrivateProfileStringA("VCCoop", "Tenue", "", g_cfg.skin, sizeof(g_cfg.skin), ini);
     GetPrivateProfileStringA("VCCoop", "Autotest", "", g_cfg.autotest, sizeof(g_cfg.autotest), ini);
     g_cfg.logOpcodes = GetPrivateProfileIntA("VCCoop", "JournalOpcodes", 0, ini);

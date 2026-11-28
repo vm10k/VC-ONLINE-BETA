@@ -44,7 +44,7 @@ void InstallAsiLoader()
 {
     char ini[MAX_PATH];
     lstrcpynA(ini, IniPath(), MAX_PATH);
-    if (!GetPrivateProfileIntA("VCCoop", "ChargerASI", 1, ini)) return;
+    if (!GetPrivateProfileIntA("VCCoop", "ChargerASI", 0, ini)) return;
     o_GetStartupInfoA = (GetStartupInfoA_t)HookImport("kernel32.dll", "GetStartupInfoA", (void *)h_GetStartupInfoA);
     if (!o_GetStartupInfoA) Log("asi : GetStartupInfoA introuvable, mods .asi non charges");
 }

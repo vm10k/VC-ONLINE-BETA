@@ -54,7 +54,7 @@ struct Puppet {
 // charge avec la tenue de ce joueur.
 // Une tenue de passant (choisie avec F7) est un modele normal : on l'utilise tel quel (le charger dans un emplacement
 // special plante, cf. players.cpp). Renvoie le modele a utiliser, -1 tant qu'il charge.
-enum { MI_PUPPET_BASE = 126 };
+enum { MI_PUPPET_BASE = 120 };
 static void PuppetPhone(void *ped);   // telephone en main quand l'autre joueur telephone
 static int EnsurePuppetModel(int player, const char *outfit)
 {
