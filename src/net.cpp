@@ -8,7 +8,6 @@
 #include "ragdoll.h"
 #include <string.h>
 #include <stdlib.h>
-#include <string>
 
 NetPlayer g_players[MAX_PLAYERS];
 int g_localId = -1;
@@ -42,32 +41,16 @@ static bool HandleEntityMsg(const uint8_t *buf, int len)
     return false;
 }
 
-struct NetAddr {
-    union {
-        sockaddr sa;
-        sockaddr_in in;
-        sockaddr_in6 in6;
-        sockaddr_storage ss;
-    };
-    int len() const { return sa.sa_family == AF_INET6 ? sizeof(sockaddr_in6) : sizeof(sockaddr_in); }
-    uint16_t port() const { return ntohs(sa.sa_family == AF_INET6 ? in6.sin6_port : in.sin_port); }
-    void setPort(uint16_t p) {
-        if (sa.sa_family == AF_INET6) in6.sin6_port = htons(p);
-        else in.sin_port = htons(p);
-    }
-};
-
 static SOCKET g_sock = INVALID_SOCKET;
-static NetAddr g_hostAddr, g_relayAddr;
+static sockaddr_in g_hostAddr, g_relayAddr;
 static bool g_useRelay;
-static NetAddr g_peerAddr[MAX_PLAYERS];
+static sockaddr_in g_peerAddr[MAX_PLAYERS];
 static uint32_t g_lastHello;
 void (*g_onReliable)(int from, const uint8_t *data, int len);
 void (*g_onJoin)(int peer);
 bool g_peerRejoin[MAX_PLAYERS];
 void (*g_onNotice)(const char *fr, const char *en, int player);
 static bool g_everAccepted;
-
 static uint32_t NewSession()
 {
     static uint32_t prev;
@@ -77,7 +60,6 @@ static uint32_t NewSession()
     prev = s;
     return s;
 }
-
 uint32_t g_netMuteUntil, g_netMuteSendUntil;
 uint16_t g_myPing;
 void (*g_onRdv)(const MsgRdv &r);
@@ -95,7 +77,7 @@ struct RlStream {
 };
 static RlStream g_rl[MAX_PLAYERS];
 
-static void SendTo(const NetAddr &to, const void *data, int len);
+static void SendTo(const sockaddr_in &to, const void *data, int len);
 static void RlReset(RlStream &r) { memset(&r, 0, sizeof(r)); r.nextSeq = 1; r.expected = 1; }
 enum { TIMEOUT_MS = 15000 };
 static uint32_t g_session;
@@ -128,29 +110,20 @@ bool NearAnyGuest(const float *p, uint8_t area, float r)
     return false;
 }
 
-static void SendTo(const NetAddr &to, const void *data, int len)
+static void SendTo(const sockaddr_in &to, const void *data, int len)
 {
     if ((g_netMuteUntil && GetTickCount() < g_netMuteUntil) || (g_netMuteSendUntil && GetTickCount() < g_netMuteSendUntil)) return;
     if (g_cfg.host && g_useRelay && !(len >= 4 && (!memcmp(data, "VCHR", 4) || !memcmp(data, "VCHD", 4)))) {
         if (len <= 0 || len > 1400) return;
         uint8_t pkt[1500];
         pkt[0] = 'R'; pkt[1] = 'E'; pkt[2] = 'L';
-        if (to.sa.sa_family == AF_INET6) {
-            pkt[3] = 6;
-            memcpy(pkt + 4, &to.in6.sin6_addr, 16);
-            memcpy(pkt + 20, &to.in6.sin6_port, 2);
-            memcpy(pkt + 22, data, len);
-            sendto(g_sock, (const char *)pkt, len + 22, 0, (const sockaddr *)&g_relayAddr.sa, g_relayAddr.len());
-        } else {
-            pkt[3] = 4;
-            memcpy(pkt + 4, &to.in.sin_addr, 4);
-            memcpy(pkt + 8, &to.in.sin_port, 2);
-            memcpy(pkt + 10, data, len);
-            sendto(g_sock, (const char *)pkt, len + 10, 0, (const sockaddr *)&g_relayAddr.sa, g_relayAddr.len());
-        }
+        memcpy(pkt + 3, &to.sin_addr, 4);
+        memcpy(pkt + 7, &to.sin_port, 2);
+        memcpy(pkt + 9, data, len);
+        sendto(g_sock, (const char *)pkt, len + 9, 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
         return;
     }
-    sendto(g_sock, (const char *)data, len, 0, (const sockaddr *)&to.sa, to.len());
+    sendto(g_sock, (const char *)data, len, 0, (const sockaddr *)&to, sizeof(to));
 }
 
 void NetStop()
@@ -158,7 +131,7 @@ void NetStop()
     if (g_sock == INVALID_SOCKET) return;
     NetSendBye();
     if (g_cfg.host && g_useRelay) {
-        sendto(g_sock, "VCHD", 4, 0, (const sockaddr *)&g_relayAddr.sa, g_relayAddr.len());
+        sendto(g_sock, "VCHD", 4, 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
         g_useRelay = false;
     }
     SOCKET s = g_sock;
@@ -171,7 +144,7 @@ void NetStop()
     Log("reseau : arrete (salon ferme ou deconnexion)");
 }
 
-static const NetAddr *PeerAddr(int peer);
+static const sockaddr_in *PeerAddr(int peer);
 
 static void RlSendOne(int peer, const RlOut &o)
 {
@@ -180,7 +153,7 @@ static void RlSendOne(int peer, const RlOut &o)
     pkt[1] = RlGen(peer);
     memcpy(pkt + 2, &o.seq, 4);
     memcpy(pkt + RL_HDR, o.data, o.len);
-    if (const NetAddr *a = PeerAddr(peer)) SendTo(*a, pkt, RL_HDR + o.len);
+    if (const sockaddr_in *a = PeerAddr(peer)) SendTo(*a, pkt, RL_HDR + o.len);
 }
 
 static void RlPush(int peer, const void *data, int len)
@@ -207,7 +180,7 @@ static void RlResend(int peer, uint32_t now)
     if (now - r.stuckSince > 10000) {
         Log("reseau : flux fiable vers %d bloque (n%u sans accuse depuis 10 s)", peer, r.acked + 1);
         r.stuckSince = now;
-        if (g_cfg.host) { uint8_t m = MSG_RESYNC; if (const NetAddr *a = PeerAddr(peer)) SendTo(*a, &m, 1); }
+        if (g_cfg.host) { uint8_t m = MSG_RESYNC; if (const sockaddr_in *a = PeerAddr(peer)) SendTo(*a, &m, 1); }
         else Disconnect(0);
         return;
     }
@@ -236,13 +209,13 @@ static void RlReceive(int peer, const uint8_t *buf, int len)
             r.gapSince = 0;
             if (!g_cfg.host) { Disconnect(0); return; }
             uint8_t m = MSG_RESYNC;
-            if (const NetAddr *a = PeerAddr(peer)) SendTo(*a, &m, 1);
+            if (const sockaddr_in *a = PeerAddr(peer)) SendTo(*a, &m, 1);
         }
     }
     uint8_t ack[RL_HDR] = { MSG_ACK, RlGen(peer) };
     uint32_t a = r.expected - 1;
     memcpy(ack + 2, &a, 4);
-    if (const NetAddr *addr = PeerAddr(peer)) SendTo(*addr, ack, RL_HDR);
+    if (const sockaddr_in *addr = PeerAddr(peer)) SendTo(*addr, ack, RL_HDR);
 }
 
 static void RlAck(int peer, const uint8_t *buf, int len)
@@ -269,27 +242,6 @@ void NetSendReliable(const void *data, int len)
     }
 }
 
-static void ParseHostPort(const char *in, std::string &outHost, int &outPort)
-{
-    outHost = in;
-    outPort = g_cfg.port;
-    if (!outHost.empty() && outHost[0] == '[') {
-        size_t rb = outHost.find(']');
-        if (rb != std::string::npos) {
-            if (rb + 1 < outHost.size() && outHost[rb + 1] == ':') {
-                outPort = atoi(outHost.c_str() + rb + 2);
-            }
-            outHost = outHost.substr(1, rb - 1);
-        }
-    } else {
-        size_t c1 = outHost.find(':'), c2 = outHost.rfind(':');
-        if (c1 != std::string::npos && c1 == c2) {
-            outPort = atoi(outHost.c_str() + c1 + 1);
-            outHost = outHost.substr(0, c1);
-        }
-    }
-}
-
 bool NetStart()
 {
     WSADATA wsa;
@@ -297,71 +249,72 @@ bool NetStart()
     for (auto &r : g_rl) RlReset(r);
     srand(GetTickCount());
     g_session = NewSession();
-
-    std::string hostStr;
-    int dstPort = g_cfg.port;
-    ParseHostPort(g_cfg.address, hostStr, dstPort);
-
-    addrinfo hints = {}, *res = NULL;
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_DGRAM;
-    if (!hostStr.empty() && _stricmp(hostStr.c_str(), "127.0.0.1") != 0 && _stricmp(hostStr.c_str(), "localhost") != 0) {
-        getaddrinfo(hostStr.c_str(), NULL, &hints, &res);
-    }
-
-    int family = (res && res->ai_family == AF_INET6) ? AF_INET6 : AF_INET;
-    g_sock = socket(family, SOCK_DGRAM, IPPROTO_UDP);
+    g_sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     u_long nb = 1;
     ioctlsocket(g_sock, FIONBIO, &nb);
     int bufSize = 1 << 20;
     setsockopt(g_sock, SOL_SOCKET, SO_RCVBUF, (const char *)&bufSize, sizeof(bufSize));
     setsockopt(g_sock, SOL_SOCKET, SO_SNDBUF, (const char *)&bufSize, sizeof(bufSize));
 
-    NetAddr local = {};
-    local.sa.sa_family = (ADDRESS_FAMILY)family;
-    local.setPort((u_short)(g_cfg.host ? g_cfg.port : 0));
-    bind(g_sock, (sockaddr *)&local.sa, local.len());
+    sockaddr_in local = {};
+    local.sin_family = AF_INET;
+    local.sin_addr.s_addr = INADDR_ANY;
+    local.sin_port = htons(g_cfg.host ? (u_short)g_cfg.port : 0);
+    if (bind(g_sock, (sockaddr *)&local, sizeof(local)) != 0) {
+        Log("reseau : impossible d'ouvrir le port %d (erreur %d)", g_cfg.port, WSAGetLastError());
+        return false;
+    }
 
     if (g_cfg.host) {
         g_localId = 0;
         g_players[0].connected = true;
         g_useRelay = false;
         Log("reseau : hote sur port %d", g_cfg.port);
-        if (res) {
-            memcpy(&g_relayAddr.ss, res->ai_addr, res->ai_addrlen);
-            g_relayAddr.setPort((u_short)dstPort);
-            g_useRelay = true;
-            char vchr[48] = "VCHR";
-            lstrcpynA(vchr + 4, g_cfg.playerName, sizeof(vchr) - 4);
-            sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr.sa, g_relayAddr.len());
-            Log("reseau : relais %s:%d (fam=%d)", hostStr.c_str(), dstPort, g_relayAddr.sa.sa_family);
+
+        char rHost[128]; lstrcpynA(rHost, g_cfg.address, sizeof(rHost));
+        int rPort = g_cfg.port; char *colon = strchr(rHost, ':');
+        if (colon) { *colon = 0; rPort = atoi(colon + 1); }
+        if (rHost[0] && _stricmp(rHost, "127.0.0.1") != 0 && _stricmp(rHost, "localhost") != 0) {
+            addrinfo hints = {}, *res = NULL;
+            hints.ai_family = AF_INET; hints.ai_socktype = SOCK_DGRAM;
+            if (getaddrinfo(rHost, NULL, &hints, &res) == 0 && res) {
+                g_relayAddr = *(sockaddr_in *)res->ai_addr;
+                g_relayAddr.sin_port = htons((u_short)rPort);
+                freeaddrinfo(res);
+                g_useRelay = true;
+                char vchr[48] = "VCHR";
+                lstrcpynA(vchr + 4, g_cfg.playerName, sizeof(vchr) - 4);
+                sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
+                Log("reseau : relais %s:%d", rHost, rPort);
+            }
         }
     } else {
-        if (!res) {
+        addrinfo hints = {}, *res = NULL;
+        hints.ai_family = AF_INET; hints.ai_socktype = SOCK_DGRAM;
+        char hostBuf[128]; lstrcpynA(hostBuf, g_cfg.address, sizeof(hostBuf));
+        int dstPort = g_cfg.port; char *colon = strchr(hostBuf, ':');
+        if (colon) { *colon = 0; dstPort = atoi(colon + 1); }
+        if (getaddrinfo(hostBuf, NULL, &hints, &res) != 0 || !res) {
             Log("reseau : adresse '%s' introuvable", g_cfg.address);
             return false;
         }
-        memcpy(&g_hostAddr.ss, res->ai_addr, res->ai_addrlen);
-        g_hostAddr.setPort((u_short)dstPort);
-        Log("reseau : invite vers %s:%d (fam=%d)", hostStr.c_str(), dstPort, g_hostAddr.sa.sa_family);
+        g_hostAddr = *(sockaddr_in *)res->ai_addr;
+        g_hostAddr.sin_port = htons((u_short)dstPort);
+        freeaddrinfo(res);
+        Log("reseau : invite vers %s:%d", hostBuf, dstPort);
     }
-    if (res) freeaddrinfo(res);
     return true;
 }
 
-static const NetAddr *PeerAddr(int peer)
+static const sockaddr_in *PeerAddr(int peer)
 {
     if (g_cfg.host) return peer > 0 && peer < MAX_PLAYERS && g_players[peer].connected ? &g_peerAddr[peer] : NULL;
     return &g_hostAddr;
 }
 
-static bool SameAddr(const NetAddr &a, const NetAddr &b)
+static bool SameAddr(const sockaddr_in &a, const sockaddr_in &b)
 {
-    if (a.sa.sa_family != b.sa.sa_family) return false;
-    if (a.sa.sa_family == AF_INET6) {
-        return !memcmp(&a.in6.sin6_addr, &b.in6.sin6_addr, 16) && a.in6.sin6_port == b.in6.sin6_port;
-    }
-    return a.in.sin_addr.s_addr == b.in.sin_addr.s_addr && a.in.sin_port == b.in.sin_port;
+    return a.sin_addr.s_addr == b.sin_addr.s_addr && a.sin_port == b.sin_port;
 }
 
 static bool StaleState(NetPlayer &p, const MsgState &s)
@@ -377,7 +330,7 @@ static void Disconnect(int i)
     if (!g_cfg.host && i == 0) { g_localId = -1; g_session = NewSession(); RlReset(g_rl[0]); }
 }
 
-static NetAddr g_banned[8];
+static sockaddr_in g_banned[8];
 static int g_bannedCount;
 
 void NetKick(int id)
@@ -387,14 +340,14 @@ void NetKick(int id)
     for (int k = 0; k < 3; k++) SendTo(g_peerAddr[id], &f, sizeof(f));
     if (g_bannedCount < 8) g_banned[g_bannedCount++] = g_peerAddr[id];
     Log("reseau : %s (joueur %d) expulse", g_players[id].state.name, id);
-    if (g_onNotice) g_onNotice("a ete expulse", "was kicked", id);
+    if (g_onNotice) g_onNotice("was kicked", "was kicked", id);
     Disconnect(id);
     MsgBye b = { MSG_BYE, (uint8_t)id };
     for (int i = 1; i < MAX_PLAYERS; i++)
         if (i != id && g_players[i].connected) SendTo(g_peerAddr[i], &b, sizeof(b));
 }
 
-static void HostReceive(const uint8_t *buf, int len, const NetAddr &from)
+static void HostReceive(const uint8_t *buf, int len, const sockaddr_in &from)
 {
     int id = -1;
     for (int i = 1; i < MAX_PLAYERS; i++)
@@ -484,7 +437,7 @@ static void HostReceive(const uint8_t *buf, int len, const NetAddr &from)
     }
 }
 
-static void GuestReceive(const uint8_t *buf, int len, const NetAddr &from)
+static void GuestReceive(const uint8_t *buf, int len, const sockaddr_in &from)
 {
     if (!SameAddr(from, g_hostAddr)) return;
     g_players[0].lastSeen = GetTickCount();
@@ -585,27 +538,20 @@ void NetPoll()
 {
     if (g_sock == INVALID_SOCKET) return;
     uint8_t buf[1600];
-    NetAddr from = {};
+    sockaddr_in from = {};
     int fromLen;
     for (;;) {
-        fromLen = sizeof(from.ss);
-        int len = recvfrom(g_sock, (char *)buf, sizeof(buf), 0, (sockaddr *)&from.ss, &fromLen);
+        fromLen = sizeof(from);
+        int len = recvfrom(g_sock, (char *)buf, sizeof(buf), 0, (sockaddr *)&from, &fromLen);
         if (len <= 0) break;
         if (g_netMuteUntil && GetTickCount() < g_netMuteUntil) continue;
         if (g_cfg.host) {
-            if (g_useRelay && len > 4 && buf[0] == 'R' && buf[1] == 'E' && buf[2] == 'L') {
-                NetAddr vfrom = {};
-                if (buf[3] == 6 && len >= 22) {
-                    vfrom.sa.sa_family = AF_INET6;
-                    memcpy(&vfrom.in6.sin6_addr, buf + 4, 16);
-                    memcpy(&vfrom.in6.sin6_port, buf + 20, 2);
-                    HostReceive(buf + 22, len - 22, vfrom);
-                } else if (buf[3] == 4 && len >= 10) {
-                    vfrom.sa.sa_family = AF_INET;
-                    memcpy(&vfrom.in.sin_addr, buf + 4, 4);
-                    memcpy(&vfrom.in.sin_port, buf + 8, 2);
-                    HostReceive(buf + 10, len - 10, vfrom);
-                }
+            if (g_useRelay && len > 9 && buf[0] == 'R' && buf[1] == 'E' && buf[2] == 'L') {
+                sockaddr_in vfrom = {};
+                vfrom.sin_family = AF_INET;
+                memcpy(&vfrom.sin_addr, buf + 3, 4);
+                memcpy(&vfrom.sin_port, buf + 7, 2);
+                HostReceive(buf + 9, len - 9, vfrom);
             } else HostReceive(buf, len, from);
         }
         else GuestReceive(buf, len, from);
@@ -618,7 +564,7 @@ void NetPoll()
             lastRelay = now;
             char vchr[48] = "VCHR";
             lstrcpynA(vchr + 4, g_cfg.playerName, sizeof(vchr) - 4);
-            sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr.sa, g_relayAddr.len());
+            sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
         }
         for (int i = 1; i < MAX_PLAYERS; i++) if (g_players[i].connected) RlResend(i, now);
     }
@@ -654,7 +600,7 @@ void NetKeepAlive()
         if (g_useRelay) {
             char vchr[48] = "VCHR";
             lstrcpynA(vchr + 4, g_cfg.playerName, sizeof(vchr) - 4);
-            sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr.sa, g_relayAddr.len());
+            sendto(g_sock, vchr, (int)strlen(vchr), 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
         }
         for (int i = 1; i < MAX_PLAYERS; i++) if (g_players[i].connected) SendTo(g_peerAddr[i], &p, sizeof(p));
     }
