@@ -1,0 +1,34 @@
+name: Build 10-Player VCCoop
+
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSVC x86 (32-bit)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: Compile dinput8.dll
+        shell: cmd
+        run: |
+          mkdir build
+          cl /nologo /O2 /MT /W3 /EHsc /D_CRT_SECURE_NO_WARNINGS /DWIN32_LEAN_AND_MEAN /Fobuild\ src\*.cpp launcher\model3d.cpp /LD /Febuild\dinput8.dll /link /MAP:build\dinput8.map /DEF:src\dinput8.def user32.lib kernel32.lib advapi32.lib ws2_32.lib winmm.lib
+
+      - name: Compile VCCoop.exe
+        shell: cmd
+        run: |
+          rc /nologo /fo build\launcher.res launcher\launcher.rc
+          cl /nologo /O2 /MT /W3 /EHsc /utf-8 /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS /Fobuild\ launcher\launcher.cpp launcher\model3d.cpp build\launcher.res /Febuild\VCCoop.exe /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib gdiplus.lib winhttp.lib comdlg32.lib shell32.lib ole32.lib ws2_32.lib advapi32.lib winmm.lib
+
+      - name: Upload Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: VCCoop-10Players
+          path: |
+            build/dinput8.dll
+            build/VCCoop.exe
