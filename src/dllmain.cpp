@@ -30,6 +30,27 @@ extern "C" HRESULT WINAPI Proxy_DirectInput8Create(HINSTANCE inst, DWORD ver, co
     return hr;
 }
 
+static void ReadHexArg(const char *cmd, const char *flag, char *out, int outSz)
+{
+    out[0] = 0;
+    const char *p = strstr(cmd, flag);
+    if (!p) return;
+    p += strlen(flag);
+    int k = 0;
+    while (*p && *p != ' ' && k + 1 < outSz && p[1]) {
+        auto hx = [](char c) -> int {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            return -1;
+        };
+        int a = hx(p[0]), b = hx(p[1]);
+        if (a < 0 || b < 0) break;
+        out[k++] = (char)((a << 4) | b);
+        p += 2;
+    }
+    out[k] = 0;
+}
 static void LoadConfig()
 {
     char ini[MAX_PATH];
@@ -184,6 +205,10 @@ static void LoadConfig()
             }
         }
     }
+    g_cfg.roomId[0] = g_cfg.lobbyName[0] = g_cfg.lobbyPass[0] = 0;
+    if (const char *rm = strstr(cmd, "-room ")) sscanf(rm + 6, "%15s", g_cfg.roomId);
+    ReadHexArg(cmd, "-lobbyhex ", g_cfg.lobbyName, sizeof(g_cfg.lobbyName));
+    ReadHexArg(cmd, "-passhex ", g_cfg.lobbyPass, sizeof(g_cfg.lobbyPass));
 }
 
 // Verifie qu'on tourne bien sur le 1.0 : l'octet de tete de CRunningScript::ProcessOneCommand

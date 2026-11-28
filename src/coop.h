@@ -15,6 +15,9 @@ struct Config {
     char playerName[32];
     bool host;          // Role=hote / invite
     char address[64];   // invite : adresse de l'hote
+    char roomId[16];
+    char lobbyName[32];
+    char lobbyPass[24];
     int port;
     bool autoStart;
     int winW, winH;         // TailleFenetre=LxH (Fenetre=1) : 1280x720 par defaut
