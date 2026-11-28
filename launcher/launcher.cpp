@@ -1418,7 +1418,7 @@ static void DrawUI(Graphics &g)
         DrawField(g, 1, T(L"ADRESSE DE L'H\u00D4TE", L"HOST ADDRESS"));
         extern bool LobbyMeReady();
         extern bool g_joinFallback;
-        const wchar_t *hostLabel = T(L"H\u00C9BERGER", L"HOST"), *joinLabel = g_joinFallback ? T(L"REJOINDRE EN JEU", L"JOIN IN GAME") : T(L"REJOINDRE", L"JOIN");
+        const wchar_t *hostLabel = T(L"H\u00C9BERGER", L"HOST"), *joinLabel = T(L"REJOINDRE", L"JOIN GAME");
         if (g_lobby == LB_HOST) { hostLabel = T(L"LANCER", L"START"); joinLabel = T(L"FERMER LE SALON", L"CLOSE LOBBY"); }
         else if (g_lobby == LB_GUEST) { hostLabel = LobbyMeReady() ? T(L"PR\u00CAT \u2713", L"READY \u2713") : T(L"PR\u00CAT ?", L"READY?"); joinLabel = T(L"QUITTER", L"LEAVE"); }
         else if (g_lobby == LB_CONNECTING) { hostLabel = T(L"CONNEXION\u2026", L"CONNECTING\u2026"); joinLabel = T(L"ANNULER", L"CANCEL"); }
@@ -2199,8 +2199,48 @@ static void GuestToggleReady()
 }
 
 // Toutes les 2 s, l'hote mesure le ping de chacun.
+static void QueryServerLive()
+{
+    static DWORD lastQ;
+    DWORD now = GetTickCount();
+    if (now - lastQ < 2000 || g_state != ST_IDLE) return;
+    lastQ = now;
+    std::wstring addr = Trim(g_fields[1].text);
+    if (addr.empty()) return;
+    std::string saddr = Narrow(addr);
+    int port = 51213;
+    size_t colon = saddr.find(':');
+    if (colon != std::string::npos) { port = atoi(saddr.c_str() + colon + 1); saddr = saddr.substr(0, colon); }
+    addrinfo hints = {}, *res = NULL;
+    hints.ai_family = AF_INET; hints.ai_socktype = SOCK_DGRAM;
+    if (getaddrinfo(saddr.c_str(), NULL, &hints, &res) != 0 || !res) return;
+    sockaddr_in to = *(sockaddr_in *)res->ai_addr;
+    to.sin_port = htons((u_short)port);
+    freeaddrinfo(res);
+    SOCKET q = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    u_long nb = 1; ioctlsocket(q, FIONBIO, &nb);
+    sendto(q, "VCQI", 4, 0, (const sockaddr *)&to, sizeof(to));
+    fd_set rd; FD_ZERO(&rd); FD_SET(q, &rd);
+    timeval tv = { 0, 150000 };
+    if (select(0, &rd, NULL, NULL, &tv) > 0) {
+        char buf[128] = {};
+        int r = recv(q, buf, sizeof(buf) - 1, 0);
+        if (r > 0) {
+            buf[r] = 0;
+            if (strstr(buf, "ONLINE|HOST:")) {
+                char hname[64] = {}, pcount[32] = {};
+                sscanf(buf, "ONLINE|HOST:%[^|]|PLAYERS:%s", hname, pcount);
+                SetStatus(K_OK, L"En ligne \u00B7 H\u00F4te : %S (%S)", hname, pcount);
+            } else if (strstr(buf, "IDLE|NO_HOST")) {
+                SetStatus(K_NORMAL, L"Serveur pr\u00EAt \u00B7 Aucun h\u00F4te (clique H\u00E9berger)");
+            }
+        }
+    }
+    closesocket(q);
+}
 static void LobbyTick()
 {
+    QueryServerLive();
     static DWORD last;
     DWORD now = GetTickCount();
     if (g_lobby != LB_HOST || now - last < 2000) return;
