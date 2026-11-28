@@ -2098,7 +2098,7 @@ static void HostStart()
     wchar_t extra[32];
     if (slot > 0) swprintf_s(extra, L"-vccoop-partie %d", slot); else wcscpy_s(extra, L"-vccoop-partie nouvelle");
     char rid[16]; wsprintfA(rid, "%06X", (unsigned)((GetTickCount() ^ GetCurrentProcessId()) & 0xFFFFFF));
-    std::wstring xtra = extra + L" -room " + Widen(rid);
+    std::wstring xtra = std::wstring(extra) + L" -room " + Widen(rid);
     std::string ln = Narrow(Trim(g_fields[2].text)), lp = Narrow(Trim(g_fields[3].text));
     if (!ln.empty()) xtra += L" -lobbyhex " + Widen(ToHexA(ln));
     if (!lp.empty()) xtra += L" -passhex " + Widen(ToHexA(lp));
