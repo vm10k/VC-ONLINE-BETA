@@ -44,7 +44,8 @@ static bool HandleEntityMsg(const uint8_t *buf, int len)
 }
 
 static SOCKET g_sock = INVALID_SOCKET;
-static sockaddr_in g_hostAddr;               // invite : adresse de l'hote
+static sockaddr_in g_hostAddr, g_relayAddr;
+static bool g_useRelay;               // invite : adresse de l'hote
 static sockaddr_in g_peerAddr[MAX_PLAYERS];  // hote : adresse de chaque invite
 static uint32_t g_lastHello;
 void (*g_onReliable)(int from, const uint8_t *data, int len);
@@ -122,6 +123,16 @@ bool NearAnyGuest(const float *p, uint8_t area, float r)
 static void SendTo(const sockaddr_in &to, const void *data, int len)
 {
     if ((g_netMuteUntil && GetTickCount() < g_netMuteUntil) || (g_netMuteSendUntil && GetTickCount() < g_netMuteSendUntil)) return;
+    if (g_cfg.host && g_useRelay && !(len == 4 && (!memcmp(data, "VCHR", 4) || !memcmp(data, "VCHD", 4)))) {
+        if (len <= 0 || len > 1500) return;
+        uint8_t pkt[1520];
+        pkt[0] = 'R'; pkt[1] = 'E'; pkt[2] = 'L';
+        memcpy(pkt + 3, &to.sin_addr, 4);
+        memcpy(pkt + 7, &to.sin_port, 2);
+        memcpy(pkt + 9, data, len);
+        sendto(g_sock, (const char *)pkt, len + 9, 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
+        return;
+    }
     sendto(g_sock, (const char *)data, len, 0, (const sockaddr *)&to, sizeof(to));
 }
 
@@ -129,6 +140,7 @@ void NetStop()
 {
     if (g_sock == INVALID_SOCKET) return;
     NetSendBye();
+    if (g_cfg.host && g_useRelay) { sendto(g_sock, "VCHD", 4, 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr)); g_useRelay = false; }
     SOCKET s = g_sock;
     g_sock = INVALID_SOCKET;
     closesocket(s);
@@ -271,7 +283,23 @@ bool NetStart()
     if (g_cfg.host) {
         g_localId = 0;
         g_players[0].connected = true;
+        g_useRelay = false;
         Log("reseau : hote sur le port UDP %d", g_cfg.port);
+        char rHost[128]; lstrcpynA(rHost, g_cfg.address, sizeof(rHost));
+        int rPort = g_cfg.port; char *colon = NULL;
+        for (char *q = rHost; *q; q++) if (*q == ':') { colon = q; break; }
+        if (colon) { *colon = 0; int p = 0; for (const char *q = colon + 1; *q >= '0' && *q <= '9'; q++) p = p * 10 + (*q - '0'); if (p > 0 && p <= 65535) rPort = p; }
+        if (rHost[0] && _stricmp(rHost, "127.0.0.1") != 0 && _stricmp(rHost, "localhost") != 0) {
+            addrinfo hints = {}, *res = NULL; hints.ai_family = AF_INET; hints.ai_socktype = SOCK_DGRAM;
+            if (getaddrinfo(rHost, NULL, &hints, &res) == 0 && res) {
+                g_relayAddr = *(sockaddr_in *)res->ai_addr;
+                g_relayAddr.sin_port = htons((u_short)rPort);
+                freeaddrinfo(res);
+                g_useRelay = true;
+                sendto(g_sock, "VCHR", 4, 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
+                Log("reseau : relais %s:%d", rHost, rPort);
+            }
+        }
     } else {
         addrinfo hints = {}, *res = NULL;
         hints.ai_family = AF_INET;
@@ -533,7 +561,7 @@ static void GuestReceive(const uint8_t *buf, int len, const sockaddr_in &from)
 void NetPoll()
 {
     if (g_sock == INVALID_SOCKET) return;
-    uint8_t buf[1500];
+    uint8_t buf[1600];
     sockaddr_in from;
     int fromLen;
     for (;;) {
@@ -541,12 +569,23 @@ void NetPoll()
         int len = recvfrom(g_sock, (char *)buf, sizeof(buf), 0, (sockaddr *)&from, &fromLen);
         if (len <= 0) break;
         if (g_netMuteUntil && GetTickCount() < g_netMuteUntil) continue;
-        if (g_cfg.host) HostReceive(buf, len, from);
+        if (g_cfg.host) {
+            if (g_useRelay && len > 9 && buf[0] == 'R' && buf[1] == 'E' && buf[2] == 'L') {
+                sockaddr_in vfrom = {}; vfrom.sin_family = AF_INET;
+                memcpy(&vfrom.sin_addr, buf + 3, 4);
+                memcpy(&vfrom.sin_port, buf + 7, 2);
+                HostReceive(buf + 9, len - 9, vfrom);
+            } else HostReceive(buf, len, from);
+        }
         else GuestReceive(buf, len, from);
     }
 
     uint32_t now = GetTickCount();
-    if (g_cfg.host) { for (int i = 1; i < MAX_PLAYERS; i++) if (g_players[i].connected) RlResend(i, now); }
+    if (g_cfg.host) {
+        static uint32_t lastRelay;
+        if (g_useRelay && now - lastRelay > 2000) { lastRelay = now; sendto(g_sock, "VCHR", 4, 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr)); }
+        for (int i = 1; i < MAX_PLAYERS; i++) if (g_players[i].connected) RlResend(i, now);
+    }
     else if (g_localId >= 0) RlResend(0, now);
     static uint32_t lastPing;
     if (!g_cfg.host && g_localId >= 0 && now - lastPing > 2000) {
@@ -579,7 +618,10 @@ void NetKeepAlive()
 {
     if (g_sock == INVALID_SOCKET || g_localId < 0) return;
     MsgPing p = { MSG_PING, GetTickCount() };
-    if (g_cfg.host) { for (int i = 1; i < MAX_PLAYERS; i++) if (g_players[i].connected) SendTo(g_peerAddr[i], &p, sizeof(p)); }
+    if (g_cfg.host) {
+        if (g_useRelay) sendto(g_sock, "VCHR", 4, 0, (const sockaddr *)&g_relayAddr, sizeof(g_relayAddr));
+        for (int i = 1; i < MAX_PLAYERS; i++) if (g_players[i].connected) SendTo(g_peerAddr[i], &p, sizeof(p));
+    }
     else SendTo(g_hostAddr, &p, sizeof(p));
 }
 
