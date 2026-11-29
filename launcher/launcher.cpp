@@ -1137,17 +1137,17 @@ static void DrawDashboard(Graphics &g)
         g.ResetClip();
     }
 
-    RectF ib(456, 420, 476, 154); GraphicsPath ip; RoundRect(ip, ib, 12); SolidBrush ibb(TH(card)); g.FillPath(&ibb, &ip); Pen ibp(TH(cardBorder), 1.2f); g.DrawPath(&ibp, &ip);
+    RectF ib(456, 420, 476, 104); GraphicsPath ip; ip.AddRectangle(ib); SolidBrush ibb(TH(card)); g.FillPath(&ibb, &ip); Pen ibp(TH(cardBorder), 1.2f); g.DrawPath(&ibp, &ip);
     if (!list.empty() && g_selLobby >= 0 && g_selLobby < (int)list.size()) {
         const ServerLobby &sl = list[g_selLobby];
-        Text(g, L"PLAYERS IN SELECTED LOBBY (" + sl.name + L")", RectF(ib.X + 14, ib.Y + 10, 448, 20), 11.5f, FontStyleBold, kPink, StringAlignmentNear);
+        Text(g, L"PLAYERS IN SELECTED LOBBY (" + sl.name + L")", RectF(ib.X + 14, ib.Y + 7, 448, 18), 11.5f, FontStyleBold, kPink, StringAlignmentNear);
         FontFamily fam(L"Segoe UI"); Font font(&fam, 12, FontStyleRegular, UnitPixel); StringFormat sf; SolidBrush inkB(kInk);
-        g.DrawString(sl.players.empty() ? sl.host.c_str() : sl.players.c_str(), -1, &font, RectF(ib.X + 14, ib.Y + 34, 448, 78), &sf, &inkB);
-        Text(g, sl.locked ? L"Locked: enter password above, then click JOIN GAME." : L"Open lobby: click JOIN GAME to spawn right in!", RectF(ib.X + 14, ib.Y + 122, 448, 20), 11, FontStyleBold, kGrey, StringAlignmentNear);
+        g.DrawString(sl.players.empty() ? sl.host.c_str() : sl.players.c_str(), -1, &font, RectF(ib.X + 14, ib.Y + 29, 448, 36), &sf, &inkB);
+        Text(g, sl.locked ? L"Locked: enter password above, then click JOIN GAME." : L"Open lobby: click JOIN GAME to spawn right in!", RectF(ib.X + 14, ib.Y + 77, 448, 18), 11, FontStyleBold, kGrey, StringAlignmentNear);
     } else {
         Text(g, L"IN-GAME SHORTCUTS", RectF(ib.X + 14, ib.Y + 10, 448, 20), 12, FontStyleBold, kPink, StringAlignmentNear);
         const wchar_t *keys[] = { L"F1 : Help   |   F6 : First-Person   |   F7 : Outfit", L"F10 : Players & World Menu   |   T : Chat", L"TAB (Hold) : Live Scoreboard & Ping   |   B : Waypoint" };
-        for (int k = 0; k < 3; k++) Text(g, keys[k], RectF(ib.X + 14, ib.Y + 38 + k * 32.0f, 448, 22), 11.5f, FontStyleRegular, kInk, StringAlignmentNear);
+        for (int k = 0; k < 3; k++) Text(g, keys[k], RectF(ib.X + 14, ib.Y + 30 + k * 20.0f, 448, 18), 11.5f, FontStyleRegular, kInk, StringAlignmentNear);
     }
 }
 static bool DashboardClick(float x, float y)
