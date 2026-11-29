@@ -901,86 +901,9 @@ static void FixDriverlessPlayerVehicles()
     }
 }
 
-static bool HasOccupants(void *v)
-{
-    if (VehDriver(v)) return true;
-    for (int k = 0; k < 8; k++) if (VehPassenger(v, k)) return true;
-    void *me = FindPlayerPed();
-    if (me && PedVehicle(me) == v) return true;
-    return false;
-}
-
-static void PruneOverlappingVehicles(uint32_t now)
-{
-    static uint32_t lastPrune;
-    if (now - lastPrune < 77) return;
-    lastPrune = now;
-
-    Pool *pool = VehiclePool();
-    if (!pool) return;
-    void *vehs[256];
-    int nv = 0;
-    int lim = pool->size < 256 ? pool->size : 256;
-    for (int i = 0; i < lim; i++) {
-        if (pool->flags[i] & 0x80) continue;
-        void *v = pool->objects + i * VEHICLE_POOL_ENTRY;
-        if (VehClass(v) == VCLASS_TRAIN) continue;
-        vehs[nv++] = v;
-    }
-
-    void *toDestroy[64];
-    int nd = 0;
-    auto marked = [&](void *v) -> bool {
-        for (int k = 0; k < nd; k++) if (toDestroy[k] == v) return true;
-        return false;
-    };
-    auto canDelete = [&](void *v) -> bool {
-        if (Field<uint8_t>(v, 0x1F8) == VEHICLE_MISSION) return false;
-        NetVehicle *e = FindByPtr(v);
-        if (e && e->owner != g_localId && e->ours) return false;
-        return true;
-    };
-
-    for (int i = 0; i < nv; i++) {
-        void *v1 = vehs[i];
-        if (!v1 || marked(v1) || HasOccupants(v1)) continue;
-        Vec3 p1 = Pos(v1);
-        for (int j = i + 1; j < nv; j++) {
-            void *v2 = vehs[j];
-            if (!v2 || marked(v2) || HasOccupants(v2)) continue;
-            Vec3 p2 = Pos(v2);
-            float dx = p1.x - p2.x, dy = p1.y - p2.y, dz = p1.z - p2.z;
-            if (dx * dx + dy * dy + dz * dz < 4.0f) {
-                void *victim = canDelete(v2) ? v2 : (canDelete(v1) ? v1 : NULL);
-                if (victim && nd < 64) {
-                    toDestroy[nd++] = victim;
-                    if (victim == v1) break;
-                }
-            }
-        }
-    }
-
-    for (int i = 0; i < nd; i++) {
-        void *v = toDestroy[i];
-        NetVehicle *e = FindByPtr(v);
-        if (e) {
-            if (e->owner == g_localId && g_localId >= 0) {
-                MsgVehRemove r = { MSG_VEH_REMOVE, e->id };
-                NetSendToAll(&r, sizeof(r));
-            }
-            Unbind(*e);
-            e->used = false;
-        }
-        WorldRemove(v);
-        RemoveReferencesToDeletedObject(v);
-        DeleteEntity(v);
-    }
-}
-
 void VehiclesFrame(bool inGame)
 {
-    if (inGame) { FixDriverlessPlayerVehicles(); PruneOverlappingVehicles(GetTickCount()); CopyCollisions(); RunOverByPlayers(); MyCarHitsPlayers(); }
-
+    if (inGame) { FixDriverlessPlayerVehicles(); CopyCollisions(); RunOverByPlayers(); MyCarHitsPlayers(); }
     static bool wasConnected[MAX_PLAYERS];
     for (int i = 0; i < MAX_PLAYERS; i++) {
         bool c = i != g_localId && g_players[i].connected;
