@@ -1879,8 +1879,28 @@ static void ReadSaves()
         wchar_t name[32];
         swprintf_s(name, L"GTAVCsf%d.b", slot);
         if (!ReadAll(dir + name, d) || d.size() < 0x44) continue;
-        std::wstring title((const wchar_t *)(d.data() + 4), 24);   // nom de la sauvegarde (24 caracteres larges)
-        title = title.c_str();
+        const unsigned char *raw = d.data() + 4;
+        int oddZeros = 0, evenZeros = 0;
+        for (int i = 0; i < 24; i++) {
+            if (raw[i] == 0) {
+                if (i & 1) oddZeros++;
+                else evenZeros++;
+            }
+        }
+
+        std::wstring title;
+        if (oddZeros > evenZeros && oddZeros >= 6) {
+            // UTF-16 save title
+            title.assign(reinterpret_cast<const wchar_t *>(raw), 24);
+            title = title.c_str();
+        } else {
+            // Single-byte save title
+            std::string ansi(reinterpret_cast<const char *>(raw), 24);
+            size_t end = ansi.find('\0');
+            if (end != std::string::npos) ansi.resize(end);
+            title = Widen(ansi, CP_ACP);
+        }
+        title = Trim(title);
         const SYSTEMTIME *st = (const SYSTEMTIME *)(d.data() + 0x34);
         wchar_t lab[128];
         swprintf_s(lab, L"%d \u00B7 %s \u00B7 %02d/%02d %02d:%02d", slot, Trim(title).c_str(), st->wDay, st->wMonth, st->wHour, st->wMinute);
