@@ -1091,7 +1091,7 @@ static std::atomic<bool> g_queryBusy(false);
 
 static void DrawDashboard(Graphics &g)
 {
-    GraphicsPath pp; RoundRect(pp, kOptPanel, 18); SolidBrush bg(TH(panel)); g.FillPath(&bg, &pp); Pen border(TH(panelBorder), 1.5f); g.DrawPath(&border, &pp);
+    GraphicsPath pp; pp.AddRectangle(kOptPanel); SolidBrush bg(TH(panel)); g.FillPath(&bg, &pp); Pen border(TH(panelBorder), 1.5f); g.DrawPath(&border, &pp);
     g.FillRectangle(&SolidBrush(kPink), kOptPanel.X, kOptPanel.Y, 6.0f, kOptPanel.Height); TextF(g, 0, L"PUBLIC LOBBIES", RectF(456, 126, 260, 28), 22.0f, FontStyleRegular, kPink, StringAlignmentNear, 2.0f);
     std::vector<ServerLobby> list;
     std::wstring curStatus;
@@ -1173,7 +1173,7 @@ static void DrawOptions(Graphics &g)
     if (g_tab == TAB_NOTES) { DrawNotes(g); return; }
     if (g_tab == TAB_LOGS) { DrawLogs(g); return; }
     GraphicsPath pp;
-    RoundRect(pp, kOptPanel, 18);
+    pp.AddRectangle(kOptPanel);
     SolidBrush bg(TH(panel));
     g.FillPath(&bg, &pp);
     Pen border(TH(panelBorder), 1.5f);
@@ -1391,7 +1391,7 @@ static float NotesMaxScroll() { return max(0.0f, g_notesH - NotesArea().Height);
 static void DrawNotes(Graphics &g)
 {
     GraphicsPath pp;
-    RoundRect(pp, kOptPanel, 18);
+    pp.AddRectangle(kOptPanel);
     SolidBrush bg(TH(panel));
     g.FillPath(&bg, &pp);
     Pen border(TH(panelBorder), 1.5f);
@@ -1668,7 +1668,7 @@ static void RenderTo(Bitmap &target, float scale)
     g.TranslateTransform(865.0f, 578.0f);
     g.RotateTransform(-2.0f);
     TextF(g, 3, L"DEVELOPED BY", RectF(-60, -16, 150, 16), 13.0f, FontStyleRegular, Color(210, 255, 255, 255), StringAlignmentFar, 2.0f);
-    TextF(g, 0, L"vm10k", RectF(-60, -2, 150, 32), 26.0f, FontStyleRegular, kPink, StringAlignmentFar, 2.5f);
+    TextF(g, 0, L"VM10K", RectF(-60, -4, 170, 36), 32.0f, FontStyleBold, kPink, StringAlignmentFar, 2.5f);
     g.Restore(st2);
 
     DrawUI(g);
@@ -2476,7 +2476,7 @@ static const RectF kChoiceR(456, 452, 480, 30);
 static void DrawLobby(Graphics &g)
 {
     GraphicsPath pp;
-    RoundRect(pp, kOptPanel, 18);
+    pp.AddRectangle(kOptPanel);
     SolidBrush bg(TH(panel));
     g.FillPath(&bg, &pp);
     Pen border(TH(panelBorder), 1.5f);
@@ -2804,7 +2804,7 @@ static int g_tileHot = -1, g_arrowHot = 0;
 static void DrawSkin(Graphics &g)
 {
     GraphicsPath pp;
-    RoundRect(pp, kOptPanel, 18);
+    pp.AddRectangle(kOptPanel);
     SolidBrush bg(TH(panel));
     g.FillPath(&bg, &pp);
     Pen border(TH(panelBorder), 1.5f);
@@ -3077,7 +3077,7 @@ static int g_modRowHot = -1;
 static void DrawMods(Graphics &g)
 {
     GraphicsPath pp;
-    RoundRect(pp, kOptPanel, 18);
+    pp.AddRectangle(kOptPanel);
     SolidBrush bg(TH(panel));
     g.FillPath(&bg, &pp);
     Pen border(TH(panelBorder), 1.5f);
@@ -3321,7 +3321,7 @@ static RectF LogIconRect(const RectF &r, int part) { return RectF(r.X + r.Width 
 static void DrawLogs(Graphics &g)
 {
     GraphicsPath pp;
-    RoundRect(pp, kOptPanel, 18);
+    pp.AddRectangle(kOptPanel);
     SolidBrush bg(TH(panel));
     g.FillPath(&bg, &pp);
     Pen border(TH(panelBorder), 1.5f);
