@@ -1890,8 +1890,8 @@ static void ReadSaves()
 
         std::wstring title;
         if (oddZeros > evenZeros && oddZeros >= 6) {
-            // UTF-16 save title
-            title.assign(reinterpret_cast<const wchar_t *>(raw), 24);
+        std::wstring title((const wchar_t *)(d.data() + 4), 24);   // nom de la sauvegarde (24 caracteres larges)
+        title = title.c_str();
             title = title.c_str();
         } else {
             // Single-byte save title
