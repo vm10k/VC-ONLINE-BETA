@@ -564,20 +564,20 @@ static int g_hot = -1, g_pressed = -1;
 
 static void Layout()
 {
-    g_fields[0].r = RectF(76, 276, 304, 36); g_fields[0].maxLen = 23; g_fields[0].address = false;
-    g_fields[1].r = RectF(76, 338, 304, 36); g_fields[1].maxLen = 63; g_fields[1].address = true;
+    g_fields[0].r = RectF(78, 224, 318, 34); g_fields[0].maxLen = 23; g_fields[0].address = false;
+    g_fields[1].r = RectF(78, 282, 318, 34); g_fields[1].maxLen = 63; g_fields[1].address = true;
     g_fields[2].r = RectF(456, 188, 252, 30); g_fields[2].maxLen = 30; g_fields[2].address = false;
     g_fields[3].r = RectF(718, 188, 214, 30); g_fields[3].maxLen = 22; g_fields[3].address = false;
-    g_btn[B_HOST].r = RectF(76, 390, 148, 46);
-    g_btn[B_JOIN].r = RectF(232, 390, 148, 46);
+    g_btn[B_HOST].r = RectF(78, 334, 154, 44);
+    g_btn[B_JOIN].r = RectF(242, 334, 154, 44);
     g_btn[B_PLAY].r = RectF(0, 0, 0, 0);          // (retire : le salon suffit, le menu COOP du jeu reste)
-    g_btn[B_EXE].r = RectF(250, 452, 130, 20);
-    g_btn[B_BUY].r = RectF(236, 554, 144, 26);
-    g_btn[B_CLOSE].r = RectF(938, 76, 28, 28);
-    g_btn[B_MIN].r = RectF(904, 76, 28, 28);
-    g_btn[B_THEME].r = RectF(62, 100, 26, 26);   // coin du panneau, a gauche du logo
-    g_btn[B_LOGS].r = RectF(368, 100, 26, 26);   // coin oppose : page des journaux
-    g_btn[B_GITHUB].r = RectF(180, 201, 96, 22);  // sous le logo : la page GitHub de JD
+    g_btn[B_EXE].r = RectF(262, 394, 134, 20);
+    g_btn[B_BUY].r = RectF(252, 492, 144, 26);
+    g_btn[B_CLOSE].r = RectF(942, 22, 26, 26);
+    g_btn[B_MIN].r = RectF(908, 22, 26, 26);
+    g_btn[B_THEME].r = RectF(0, 0, 0, 0);   // coin du panneau, a gauche du logo
+    g_btn[B_LOGS].r = RectF(374, 128, 26, 26);   // coin oppose : page des journaux
+    g_btn[B_GITHUB].r = RectF(78, 130, 96, 22);  // sous le logo : la page GitHub de JD
 }
 
 static void UpdateButtons()
@@ -613,26 +613,21 @@ static void RoundRect(GraphicsPath &p, RectF r, float rad)
 }
 
 static const Color kPink(255, 255, 141, 246), kOrange(255, 31, 142, 80);
-// Themes clair et sombre (bouton lune / soleil ; Theme=clair|sombre dans coop-launcher.ini, sinon celui de Windows).
+static const Color kYellow(255, 255, 219, 0), kGreen(255, 31, 142, 80), kCamo(255, 110, 110, 126);
 struct Theme {
     Color ink, grey, panel, panelBorder, sep, card, cardSel, cardBorder, choiceBorder, toggleOff, field, fieldBorder, placeholder,
           tab, tabHot, pill, dash, dashText, thumbBg, prevA, prevB, btn2, btn2Hot, circle, circleHot, fallA, fallB;
 };
 static const Theme kLight = {
-    Color(255, 52, 40, 62), Color(255, 128, 112, 130), Color(255, 252, 249, 251), Color(150, 255, 255, 255), Color(255, 240, 214, 226),
-    Color(255, 255, 255, 255), Color(255, 255, 236, 244), Color(255, 240, 226, 232), Color(255, 240, 196, 214), Color(255, 222, 210, 218),
-    Color(235, 255, 255, 255), Color(255, 226, 206, 216), Color(255, 190, 176, 190), Color(185, 255, 255, 255), Color(240, 255, 255, 255),
-    Color(235, 52, 40, 62), Color(255, 236, 214, 224), Color(255, 200, 186, 196), Color(255, 248, 236, 242), Color(255, 255, 244, 248),
-    Color(255, 255, 222, 214), Color(215, 255, 255, 255), Color(240, 255, 236, 244), Color(150, 255, 255, 255), Color(235, 255, 255, 255),
-    Color(255, 255, 222, 236), Color(255, 255, 178, 158) };
-static const Theme kDark = {
-    Color(255, 240, 232, 248), Color(255, 172, 156, 188), Color(255, 30, 24, 42), Color(90, 255, 120, 190), Color(255, 66, 52, 82),
-    Color(255, 44, 36, 60), Color(255, 76, 40, 72), Color(255, 72, 60, 92), Color(255, 118, 66, 104), Color(255, 84, 72, 102),
-    Color(235, 40, 32, 56), Color(255, 88, 72, 108), Color(255, 124, 108, 140), Color(200, 44, 36, 60), Color(240, 66, 50, 88),
-    Color(235, 96, 70, 128), Color(255, 82, 68, 102), Color(255, 124, 108, 140), Color(255, 56, 44, 74), Color(255, 50, 36, 66),
-    Color(255, 76, 36, 62), Color(215, 44, 36, 60), Color(240, 76, 42, 72), Color(170, 44, 36, 60), Color(235, 70, 52, 92),
-    Color(255, 40, 26, 62), Color(255, 70, 30, 62) };
+    Color(255, 255, 255, 255), Color(255, 224, 224, 232), Color(195, 0, 0, 0), Color(255, 255, 141, 246), Color(80, 255, 255, 255),
+    Color(135, 0, 0, 0), Color(245, 31, 142, 80), Color(90, 255, 141, 246), Color(255, 255, 141, 246), Color(255, 50, 50, 58),
+    Color(175, 0, 0, 0), Color(255, 255, 141, 246), Color(180, 210, 210, 220), Color(165, 0, 0, 0), Color(245, 31, 142, 80),
+    Color(220, 0, 0, 0), Color(160, 255, 141, 246), Color(255, 220, 220, 230), Color(255, 40, 40, 48), Color(220, 18, 18, 22),
+    Color(220, 40, 20, 38), Color(165, 0, 0, 0), Color(245, 31, 142, 80), Color(180, 0, 0, 0), Color(245, 31, 142, 80),
+    Color(255, 110, 110, 126), Color(255, 70, 70, 82) };
+static const Theme kDark = kLight;
 static bool g_dark = true;
+
 #define TH(x) ((g_dark ? kDark : kLight).x)
 #define kInk TH(ink)
 #define kGrey TH(grey)
@@ -644,17 +639,72 @@ static Color Mix(Color a, Color b, float t)
 }
 static Color WithA(Color c, float a) { return Color((BYTE)(c.GetA() * a), c.GetR(), c.GetG(), c.GetB()); }
 
-static void Text(Graphics &g, const std::wstring &s, RectF r, float px, int style, Color c, StringAlignment h = StringAlignmentCenter)
+static PrivateFontCollection *g_pfc = NULL;
+static FontFamily *g_fams[4] = {};   // 0 = Pricedown, 1 = Mr Dafoe, 2 = Oswald, 3 = VT323
+
+static void InitWebsiteFonts()
 {
-    FontFamily fam(L"Segoe UI");
-    Font font(&fam, px, style, UnitPixel);
+    if (g_pfc) return;
+    g_pfc = new PrivateFontCollection();
+    for (const std::wstring &base : { g_dir, g_gameDir }) {
+        if (base.empty()) continue;
+        std::wstring fdir = base + L"VCCoop\\interface\\fonts\\";
+        WIN32_FIND_DATAW fd;
+        HANDLE h = FindFirstFileW((fdir + L"*.ttf").c_str(), &fd);
+        if (h != INVALID_HANDLE_VALUE) {
+            do {
+                if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+                    g_pfc->AddFontFile((fdir + fd.cFileName).c_str());
+            } while (FindNextFileW(h, &fd));
+            FindClose(h);
+        }
+    }
+    int count = g_pfc->GetFamilyCount();
+    std::vector<FontFamily> fams(max(1, count));
+    int got = 0;
+    if (count > 0) g_pfc->GetFamilies(count, fams.data(), &got);
+    auto pick = [&](const wchar_t *want, const wchar_t *sub, const wchar_t *fbName) -> FontFamily* {
+        for (int i = 0; i < got; i++) {
+            wchar_t nm[LF_FACESIZE] = {};
+            fams[i].GetFamilyName(nm);
+            if (!_wcsicmp(nm, want) || wcsstr(nm, sub)) return fams[i].Clone();
+        }
+        FontFamily *sys = new FontFamily(want);
+        if (sys->IsAvailable()) return sys;
+        delete sys;
+        FontFamily *fb = new FontFamily(fbName);
+        if (fb->IsAvailable()) return fb;
+        delete fb;
+        return new FontFamily(L"Segoe UI");
+    };
+    g_fams[0] = pick(L"Pricedown", L"Pricedown", L"Impact");
+    g_fams[1] = pick(L"Mr Dafoe", L"Dafoe", L"Segoe Script");
+    g_fams[2] = pick(L"Oswald", L"Oswald", L"Arial Narrow");
+    g_fams[3] = pick(L"VT323", L"VT323", L"Consolas");
+}
+
+static void TextF(Graphics &g, int fidx, const std::wstring &s, RectF r, float px, int style, Color c, StringAlignment h = StringAlignmentCenter, float shadowOff = 0.0f, Color sc = Color(200, 0, 0, 0))
+{
+    FontFamily fallback(L"Segoe UI");
+    FontFamily *fam = (fidx >= 0 && fidx < 4 && g_fams[fidx]) ? g_fams[fidx] : &fallback;
+    Font font(fam, px, style, UnitPixel);
     StringFormat sf;
     sf.SetAlignment(h);
     sf.SetLineAlignment(StringAlignmentCenter);
     sf.SetTrimming(StringTrimmingEllipsisCharacter);
     sf.SetFormatFlags(StringFormatFlagsNoWrap);
+    if (shadowOff != 0.0f) {
+        SolidBrush sb(sc);
+        RectF sr = r; sr.Offset(shadowOff, shadowOff);
+        g.DrawString(s.c_str(), -1, &font, sr, &sf, &sb);
+    }
     SolidBrush b(c);
     g.DrawString(s.c_str(), -1, &font, r, &sf, &b);
+}
+
+static void Text(Graphics &g, const std::wstring &s, RectF r, float px, int style, Color c, StringAlignment h = StringAlignmentCenter)
+{
+    TextF(g, 2, s, r, px, style, c, h);
 }
 
 static void DrawButton(Graphics &g, int id, const wchar_t *label, bool primary)
@@ -663,57 +713,50 @@ static void DrawButton(Graphics &g, int id, const wchar_t *label, bool primary)
     if (!b.visible) return;
     float a = b.enabled ? 1.0f : 0.38f;
     RectF r = b.r;
-    if (g_pressed == id && g_hot == id) r.Offset(0, 1);
-    GraphicsPath p;
-    RoundRect(p, r, 12);
+    if (g_pressed == id && g_hot == id) r.Offset(1, 1);
+    SolidBrush shadow(Color((BYTE)(160 * a), 0, 0, 0));
+    g.FillRectangle(&shadow, r.X + 4, r.Y + 4, r.Width, r.Height);
+    bool hot = g_hot == id && b.enabled;
     if (primary) {
-        // ombre coloree
-        GraphicsPath sp;
-        RoundRect(sp, RectF(r.X + 2, r.Y + 5, r.Width - 4, r.Height), 12);
-        SolidBrush sb(Color((BYTE)(55 * a), 255, 80, 120));
-        g.FillPath(&sb, &sp);
-        LinearGradientBrush lg(r, WithA(kPink, a), WithA(kOrange, a), LinearGradientModeHorizontal);
-        g.FillPath(&lg, &p);
-        SolidBrush hi(Color((BYTE)(60 * b.hover * a), 255, 255, 255));
-        g.FillPath(&hi, &p);
-        Text(g, label, r, 15, FontStyleBold, Color((BYTE)(255 * a), 255, 255, 255));
+        SolidBrush fill(hot ? WithA(kGreen, a) : WithA(kPink, a));
+        g.FillRectangle(&fill, r);
+        TextF(g, 2, label, r, 16, FontStyleBold, hot ? Color((BYTE)(255 * a), 255, 255, 255) : Color((BYTE)(255 * a), 0, 0, 0));
     } else {
-        SolidBrush fill(Mix(WithA(TH(btn2), a), WithA(TH(btn2Hot), a), b.hover));
-        g.FillPath(&fill, &p);
-        Pen pen(WithA(kPink, a), 1.6f);
-        g.DrawPath(&pen, &p);
-        Text(g, label, r, id == B_PLAY ? 12.5f : 15, FontStyleBold, WithA(kPink, a));
+        SolidBrush fill(hot ? WithA(kGreen, a) : Color((BYTE)(190 * a), 0, 0, 0));
+        g.FillRectangle(&fill, r);
+        Pen pen(hot ? WithA(kGreen, a) : WithA(kPink, a), 1.8f);
+        g.DrawRectangle(&pen, r);
+        TextF(g, 2, label, r, id == B_PLAY ? 13 : 16, FontStyleBold, hot ? Color((BYTE)(255 * a), 255, 255, 255) : WithA(kPink, a));
     }
 }
 
 static void DrawField(Graphics &g, int i, const wchar_t *label)
 {
     Field &f = g_fields[i];
-    Text(g, label, RectF(f.r.X + 2, f.r.Y - 18, f.r.Width, 16), 10.5f, FontStyleBold, kGrey, StringAlignmentNear);
-    GraphicsPath p;
-    RoundRect(p, f.r, 9);
+    TextF(g, 3, label, RectF(f.r.X + 2, f.r.Y - 17, f.r.Width, 16), 13.0f, FontStyleRegular, kInk, StringAlignmentNear, 1.5f);
     SolidBrush fill(TH(field));
-    g.FillPath(&fill, &p);
-    Pen pen(g_focus == i ? kPink : TH(fieldBorder), g_focus == i ? 2.0f : 1.2f);
-    g.DrawPath(&pen, &p);
-    RectF tr(f.r.X + 12, f.r.Y, f.r.Width - 24, f.r.Height);
+    g.FillRectangle(&fill, f.r);
+    SolidBrush bar(g_focus == i ? kGreen : kPink);
+    g.FillRectangle(&bar, f.r.X, f.r.Y, 4.0f, f.r.Height);
+    Pen pen(g_focus == i ? kGreen : TH(fieldBorder), g_focus == i ? 1.8f : 1.0f);
+    g.DrawRectangle(&pen, f.r);
+    RectF tr(f.r.X + 12, f.r.Y, f.r.Width - 20, f.r.Height);
     std::wstring shown = f.text;
     bool placeholder = shown.empty() && g_focus != i;
     if (placeholder) shown = i == 0 ? L"Tommy" : i == 1 ? L"71.239.22.45:51213" : i == 2 ? L"My Lobby" : L"Optional";
-    Text(g, shown, tr, 15, FontStyleRegular, placeholder ? TH(placeholder) : kInk, StringAlignmentNear);
+    TextF(g, i == 1 ? 3 : 2, shown, tr, i == 1 ? 17.0f : 14.5f, FontStyleRegular, placeholder ? TH(placeholder) : (i == 1 ? kYellow : kInk), StringAlignmentNear);
     if (g_focus == i && fmodf(g_time, 1.0f) < 0.55f) {
-        FontFamily fam(L"Segoe UI");
-        Font font(&fam, 15, FontStyleRegular, UnitPixel);
+        FontFamily *fam = g_fams[i == 1 ? 3 : 2] ? g_fams[i == 1 ? 3 : 2] : g_fams[0];
+        Font font(fam, i == 1 ? 17.0f : 14.5f, FontStyleRegular, UnitPixel);
         StringFormat sf(StringFormat::GenericTypographic());
         sf.SetFormatFlags(StringFormatFlagsMeasureTrailingSpaces | StringFormatFlagsNoWrap);
         RectF box;
         g.MeasureString(f.text.c_str(), -1, &font, PointF(0, 0), &sf, &box);
         float x = min(tr.X + box.Width + 1, tr.X + tr.Width);
         Pen cp(kPink, 1.6f);
-        g.DrawLine(&cp, x, f.r.Y + 9, x, f.r.Y + f.r.Height - 9);
+        g.DrawLine(&cp, x, f.r.Y + 7, x, f.r.Y + f.r.Height - 7);
     }
 }
-
 static void DrawBar(Graphics &g, RectF r, float p)
 {
     GraphicsPath bg;
@@ -1047,7 +1090,7 @@ static std::atomic<bool> g_queryBusy(false);
 static void DrawDashboard(Graphics &g)
 {
     GraphicsPath pp; RoundRect(pp, kOptPanel, 18); SolidBrush bg(TH(panel)); g.FillPath(&bg, &pp); Pen border(TH(panelBorder), 1.5f); g.DrawPath(&border, &pp);
-    Text(g, L"PUBLIC LOBBIES", RectF(456, 126, 260, 26), 17, FontStyleBold, kPink, StringAlignmentNear);
+    g.FillRectangle(&SolidBrush(kPink), kOptPanel.X, kOptPanel.Y, 6.0f, kOptPanel.Height); TextF(g, 0, L"PUBLIC LOBBIES", RectF(456, 126, 260, 28), 22.0f, FontStyleRegular, kPink, StringAlignmentNear, 2.0f);
     std::vector<ServerLobby> list;
     std::wstring curStatus;
     EnterCriticalSection(&g_cs);
@@ -1056,7 +1099,7 @@ static void DrawDashboard(Graphics &g)
     LeaveCriticalSection(&g_cs);
     wchar_t cntBuf[64];
     swprintf_s(cntBuf, L"%d Active", (int)list.size());
-    Text(g, cntBuf, RectF(720, 126, 212, 26), 12.5f, FontStyleBold, list.empty() ? kGrey : Color(255, 31, 142, 80), StringAlignmentFar);
+    TextF(g, 3, cntBuf, RectF(720, 126, 212, 26), 18.0f, FontStyleRegular, list.empty() ? kGrey : kYellow, StringAlignmentFar, 1.5f);
 
     DrawField(g, 2, L"LOBBY NAME (HOST)");
     DrawField(g, 3, L"PASSWORD (HOST / JOIN)");
@@ -1087,7 +1130,7 @@ static void DrawDashboard(Graphics &g)
                 Text(g, L"LOCKED", lr, 9.5f, FontStyleBold, kPink);
             }
             wchar_t pb[24]; swprintf_s(pb, L"%d / 127", list[i].count);
-            Text(g, pb, RectF(r.X + r.Width - 74, r.Y + 10, 64, 22), 12, FontStyleBold, Color(255, 31, 142, 80), StringAlignmentFar);
+            TextF(g, 3, pb, RectF(r.X + r.Width - 74, r.Y + 10, 64, 22), 18.0f, FontStyleRegular, kYellow, StringAlignmentFar, 1.5f);
         }
         g.ResetClip();
     }
@@ -1502,7 +1545,7 @@ static void DrawUI(Graphics &g)
     } else {
         DrawTabs(g);
         DrawOptions(g);
-        Text(g, status, RectF(60, 226, 336, 22), 13, FontStyleBold, sc);
+        TextF(g, 3, status, RectF(74, 168, 324, 24), 17.5f, FontStyleRegular, kYellow, StringAlignmentNear, 1.5f);
         if (prog != -1.0f) DrawBar(g, RectF(96, 250, 264, 5), prog);
         DrawField(g, 0, T(L"PSEUDO", L"NICKNAME"));
         DrawField(g, 1, T(L"ADRESSE DE L'H\u00D4TE", L"HOST ADDRESS"));
@@ -1520,16 +1563,16 @@ static void DrawUI(Graphics &g)
         if (g_exeKind == EXE_OK) { exeLine = L"gta-vc.exe 1.0 \u2713"; ec = Color(255, 38, 150, 96); }
         else if (g_exeKind == EXE_MISSING) { exeLine = T(L"gta-vc.exe introuvable", L"gta-vc.exe not found"); ec = Color(255, 214, 48, 72); }
         else { exeLine = T(L"exe pas en 1.0", L"exe is not 1.0"); ec = Color(255, 214, 48, 72); }
-        Text(g, exeLine, RectF(78, 452, 170, 20), 12, FontStyleBold, ec, StringAlignmentNear);
+        TextF(g, 3, exeLine, RectF(78, 394, 176, 20), 16.0f, FontStyleRegular, ec, StringAlignmentNear, 1.5f);
         Button &eb = g_btn[B_EXE];
         const wchar_t *el = g_exeKind == EXE_OK ? T(L"Changer d'exe", L"Change exe") : T(L"Choisir l'exe\u2026", L"Choose exe\u2026");
         Color lc = Mix(g_exeKind == EXE_OK ? kGrey : kPink, kPink, eb.hover);
         Text(g, el, eb.r, 12, g_exeKind == EXE_OK ? FontStyleUnderline : FontStyleBold | FontStyleUnderline, WithA(lc, eb.enabled ? 1.0f : 0.4f), StringAlignmentFar);
     }
     const Color lg = WithA(kGrey, 0.8f);
-    Text(g, T(L"Mod non officiel et non commercial.", L"Unofficial, non-commercial mod."), RectF(56, 510, 344, 14), 10, FontStyleRegular, lg);
-    Text(g, T(L"Non affili\u00E9 \u00E0 Rockstar Games ni \u00E0 Take-Two.", L"Not affiliated with Rockstar Games or Take-Two."), RectF(56, 523, 344, 14), 10, FontStyleRegular, lg);
-    Text(g, T(L"N\u00E9cessite une copie l\u00E9gale de GTA: Vice City.", L"Requires a legal copy of GTA: Vice City."), RectF(56, 536, 344, 14), 10, FontStyleRegular, lg);
+    Text(g, T(L"Mod non officiel et non commercial.", L"Unofficial, non-commercial mod."), RectF(74, 428, 324, 14), 10, FontStyleRegular, lg);
+    Text(g, T(L"Non affili\u00E9 \u00E0 Rockstar Games ni \u00E0 Take-Two.", L"Not affiliated with Rockstar Games or Take-Two."), RectF(74, 442, 324, 14), 10, FontStyleRegular, lg);
+    Text(g, T(L"N\u00E9cessite une copie l\u00E9gale de GTA: Vice City.", L"Requires a legal copy of GTA: Vice City."), RectF(74, 456, 324, 14), 10, FontStyleRegular, lg);
     // GitHub : pastille sombre sous le logo, chat d'octocat en silhouette, vers la page de JD
     {
         Button &b = g_btn[B_GITHUB];
@@ -1580,10 +1623,54 @@ static void RenderTo(Bitmap &target, float scale)
     g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
     g.SetPixelOffsetMode(PixelOffsetModeHalf);
     g.ScaleTransform(scale, scale);
-    GraphicsPath p; RoundRect(p, RectF(20, 60, 960, 540), 22); SolidBrush bg(Color(255, 0, 0, 0)); g.FillPath(&bg, &p); Pen bp(Color(255, 255, 141, 246), 2.0f); g.DrawPath(&bp, &p); GraphicsPath lp; RoundRect(lp, RectF(40, 82, 376, 496), 16); SolidBrush lbg(Color(255, 36, 36, 44)); g.FillPath(&lbg, &lp); Pen lbp(Color(110, 110, 110, 126), 1.5f); g.DrawPath(&lbp, &lp); Text(g, L"VICE CITY", RectF(94, 102, 268, 36), 28, FontStyleBold | FontStyleItalic, Color(255, 255, 255, 255)); GraphicsPath ob; RoundRect(ob, RectF(176, 140, 104, 20), 6); SolidBrush og(Color(255, 31, 142, 80)); g.FillPath(&og, &ob); Text(g, L"ONLINE", RectF(176, 140, 104, 20), 11.5f, FontStyleBold, Color(255, 255, 255, 255)); Text(g, L"DEVELOPED BY VM10K", RectF(60, 166, 336, 18), 10, FontStyleBold, Color(255, 255, 141, 246));
+
+    // Outer #000000 website body frame
+    SolidBrush blk(Color(255, 0, 0, 0));
+    g.FillRectangle(&blk, 12.0f, 12.0f, 976.0f, 596.0f);
+    Pen edge(Color(90, 255, 141, 246), 1.5f);
+    g.DrawRectangle(&edge, 12.0f, 12.0f, 976.0f, 596.0f);
+
+    // Angled #6e6e7e pause-container polygon with hard shadow (index.html style)
+    PointF shPoly[4] = { PointF(40, 86), PointF(980, 114), PointF(956, 592), PointF(56, 566) };
+    SolidBrush shB(Color(150, 0, 0, 0));
+    g.FillPolygon(&shB, shPoly, 4);
+    PointF poly[4] = { PointF(28, 74), PointF(970, 102), PointF(946, 580), PointF(44, 554) };
+    SolidBrush camoB(kCamo);
+    g.FillPolygon(&camoB, poly, 4);
+
+    // Left dark card inside angled menu
+    SolidBrush cardSh(Color(110, 0, 0, 0));
+    g.FillRectangle(&cardSh, 64.0f, 122.0f, 358.0f, 418.0f);
+    SolidBrush cardBg(Color(150, 0, 0, 0));
+    g.FillRectangle(&cardBg, 58.0f, 116.0f, 358.0f, 418.0f);
+    SolidBrush lbar(kPink);
+    g.FillRectangle(&lbar, 58.0f, 116.0f, 6.0f, 418.0f);
+
+    // Top-left tilted "Vice City" (Mr Dafoe) + green "ONLINE" subline
+    GraphicsState st = g.Save();
+    g.TranslateTransform(42.0f, 36.0f);
+    g.RotateTransform(-8.0f);
+    TextF(g, 1, L"Vice City", RectF(0, -14, 260, 66), 52.0f, FontStyleRegular, Color(255, 255, 255, 255), StringAlignmentNear, 4.0f, kPink);
+    PointF subPoly[4] = { PointF(146, 36), PointF(238, 36), PointF(224, 58), PointF(146, 58) };
+    SolidBrush gBr(kGreen);
+    g.FillPolygon(&gBr, subPoly, 4);
+    TextF(g, 3, L"ONLINE", RectF(148, 35, 78, 24), 19.0f, FontStyleBold, Color(255, 255, 255, 255), StringAlignmentCenter, 1.5f);
+    g.Restore(st);
+
+    // Top-right "MAIN MENU" (Pricedown)
+    const wchar_t *hdr = g_tab < 0 ? L"MAIN MENU" : TabName(g_tab);
+    TextF(g, 0, hdr, RectF(580, 14, 306, 48), 34.0f, FontStyleRegular, kPink, StringAlignmentFar, 3.0f);
+
+    // Bottom-right "DEVELOPED BY vm10k" stamp
+    GraphicsState st2 = g.Save();
+    g.TranslateTransform(865.0f, 578.0f);
+    g.RotateTransform(-2.0f);
+    TextF(g, 3, L"DEVELOPED BY", RectF(-60, -16, 150, 16), 13.0f, FontStyleRegular, Color(210, 255, 255, 255), StringAlignmentFar, 2.0f);
+    TextF(g, 0, L"vm10k", RectF(-60, -2, 150, 32), 26.0f, FontStyleRegular, kPink, StringAlignmentFar, 2.5f);
+    g.Restore(st2);
+
     DrawUI(g);
 }
-
 static void Present()
 {
     if (!g_wnd || !g_memDC) return;
@@ -3703,6 +3790,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
     GetPrivateProfileStringW(L"Lanceur", L"Exe", L"", saved, MAX_PATH, g_iniLauncher.c_str());
     std::wstring start = (saved[0] && FileExists(saved)) ? saved : g_dir + L"gta-vc.exe";
     SetExe(start);
+    InitWebsiteFonts();
     LoadBackground();
     SkinsInit();
     if (g_exeKind == EXE_MISSING) SetStatus(K_ERR, T(L"Choisis ton gta-vc.exe (version 1.0)", L"Choose your gta-vc.exe (version 1.0)"));
@@ -3716,7 +3804,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
         FILE *f = _wfopen(argv[3], L"w, ccs=UTF-8");
         if (f) { fwprintf(f, L"exe=%d local=%s\n%s\n", (int)g_exeKind, g_localVer.c_str(), g_status.c_str()); fclose(f); }
         delete g_bg;
-        GdiplusShutdown(gtok);
+    for (int i = 0; i < 4; i++) { delete g_fams[i]; g_fams[i] = NULL; }
+    delete g_pfc; g_pfc = NULL;
+    GdiplusShutdown(gtok);
         return 0;
     }
 
@@ -3759,7 +3849,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
             if (lf) fclose(lf);
         }
         delete g_bg;
-        GdiplusShutdown(gtok);
+    for (int i = 0; i < 4; i++) { delete g_fams[i]; g_fams[i] = NULL; }
+    delete g_pfc; g_pfc = NULL;
+    GdiplusShutdown(gtok);
         return rc;
     }
 
@@ -3785,7 +3877,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
         }
         ModelFree(m);
         delete g_bg;
-        GdiplusShutdown(gtok);
+    for (int i = 0; i < 4; i++) { delete g_fams[i]; g_fams[i] = NULL; }
+    delete g_pfc; g_pfc = NULL;
+    GdiplusShutdown(gtok);
         return 0;
     }
 
@@ -3803,7 +3897,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
         }
         if (f) fclose(f);
         delete g_bg;
-        GdiplusShutdown(gtok);
+    for (int i = 0; i < 4; i++) { delete g_fams[i]; g_fams[i] = NULL; }
+    delete g_pfc; g_pfc = NULL;
+    GdiplusShutdown(gtok);
         return 0;
     }
 
@@ -3865,7 +3961,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
             if (EncoderClsid(L"image/png", &png) && out.Save(argv[2], &png, NULL) == Ok) rc = 0;
         }   // (detruit avant GdiplusShutdown)
         delete g_bg;
-        GdiplusShutdown(gtok);
+    for (int i = 0; i < 4; i++) { delete g_fams[i]; g_fams[i] = NULL; }
+    delete g_pfc; g_pfc = NULL;
+    GdiplusShutdown(gtok);
         return rc;
     }
     LocalFree(argv);
@@ -3919,6 +4017,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int)
     while (GetMessageW(&msg, NULL, 0, 0) > 0) { TranslateMessage(&msg); DispatchMessageW(&msg); }
     if (g_proc) CloseHandle(g_proc);
     delete g_bg;
+    for (int i = 0; i < 4; i++) { delete g_fams[i]; g_fams[i] = NULL; }
+    delete g_pfc; g_pfc = NULL;
     GdiplusShutdown(gtok);
     return 0;
 }
