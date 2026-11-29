@@ -811,7 +811,7 @@ static std::vector<Opt> g_opts;
 static int g_tab = -1, g_optHot = -1, g_optPart = 0, g_tabHot = -1;
 static float g_scroll[TAB_COUNT];
 static RectF g_tabR[TAB_COUNT];
-static const RectF kOptPanel(440, 116, 512, 472), kOptList(452, 128, 488, 396);
+static const RectF kOptPanel(434, 114, 508, 422), kOptList(446, 126, 484, 352);
 static const float kRowH = 34;
 
 static std::vector<int> Range(int a, int b, int step) { std::vector<int> v; for (int i = a; i <= b; i += step) v.push_back(i); return v; }
@@ -970,11 +970,10 @@ static bool TabVisible(int t)
 {
     if (t == TAB_LOBBY) return g_lobby != LB_NONE;
     if (t == TAB_SKIN) return g_imgOk;
-    if (t == TAB_MODS) return false;   // (l'invite prend ceux de l'hote)
     if (t == TAB_NOTES) return true;
-    if (t == TAB_RT) return !g_gameDir.empty() && RenderVal() == 12;
     if (t == TAB_LOGS) return !g_gameDir.empty();
-    return (t != TAB_RENDER && t != TAB_FX) || Modern();
+    if (t == TAB_RENDER || t == TAB_FX || t == TAB_RT || t == TAB_MODS) return false;
+    return true;
 }
 static const wchar_t *TabName(int t)
 {
@@ -986,7 +985,7 @@ static float MeasureW(Graphics &g, const std::wstring &s, float px, int style);
 static float g_tabFont = 11.5f;   // police des onglets (plus petite quand ils ne tiennent pas sur la ligne)
 static void LayoutTabs()
 {
-    float x = 440;
+    float x = 434;
     static const int order[] = { TAB_LOBBY, TAB_SKIN, TAB_MODS, TAB_VIDEO, TAB_RENDER, TAB_RT, TAB_FX, TAB_COOP, TAB_NOTES };
     // Largeur de chaque libelle mesuree ; trop d'onglets pour la place (jusqu'aux boutons reduire / fermer, x 898) :
     // marges et ecarts resserres.
@@ -1008,8 +1007,8 @@ static void LayoutTabs()
     }
     for (int t : order) {
         if (!TabVisible(t)) { g_tabR[t] = RectF(0, 0, 0, 0); continue; }
-        float w = pad + tw[t];
-        g_tabR[t] = RectF(x, 78, w, 26);
+        float w = pad + tw[t] + 6;
+        g_tabR[t] = RectF(x, 82, w, 26);
         x += w + gap;
     }
     if (g_tab >= 0 && !TabVisible(g_tab)) g_tab = -1;
@@ -1061,15 +1060,18 @@ static void DrawTabs(Graphics &g)
     for (int t = 0; t < TAB_COUNT; t++) {
         if (!TabVisible(t) || t == TAB_LOGS) continue;
         RectF r = g_tabR[t];
-        GraphicsPath p;
-        RoundRect(p, r, r.Height / 2);
         bool on = g_tab == t, hot = g_tabHot == t;
-        if (on) { LinearGradientBrush lg(r, kPink, kOrange, LinearGradientModeHorizontal); g.FillPath(&lg, &p); }
-        else { SolidBrush b(hot ? TH(tabHot) : TH(tab)); g.FillPath(&b, &p); }
-        Text(g, TabName(t), r, g_tabFont, FontStyleBold, on ? Color(255, 255, 255, 255) : Mix(kInk, kPink, hot ? 1.0f : 0.0f));
-        if (t == TAB_NOTES && !on && NotesUnseen()) {   // pastille : des notes pas encore lues
+        SolidBrush sh(Color(140, 0, 0, 0));
+        g.FillRectangle(&sh, r.X + 3, r.Y + 3, r.Width, r.Height);
+        SolidBrush fill((on || hot) ? kGreen : Color(210, 0, 0, 0));
+        g.FillRectangle(&fill, r);
+        Pen pen((on || hot) ? kGreen : kPink, 1.2f);
+        g.DrawRectangle(&pen, r);
+        TextF(g, 2, TabName(t), r, g_tabFont, FontStyleBold,
+              (on || hot) ? Color(255,255,255,255) : kPink);
+        if (t == TAB_NOTES && !on && NotesUnseen()) {
             SolidBrush dot(kPink);
-            g.FillEllipse(&dot, r.X + r.Width - 7, r.Y - 1, 8.0f, 8.0f);
+            g.FillEllipse(&dot, r.X + r.Width - 7, r.Y - 2, 8.0f, 8.0f);
         }
     }
 }
@@ -2613,7 +2615,7 @@ static std::vector<uint32_t> g_prevFrame;
 static int g_prevFrameW, g_prevFrameH;
 static bool g_skinDrag;
 static float g_skinDragX;
-static const RectF kPrevR(452, 150, 250, 376), kGridR(712, 150, 228, 376);
+static const RectF kPrevR(448, 148, 244, 332), kGridR(704, 148, 226, 332);
 static const float kTile = 68, kTileStepX = 80, kTileStepY = 78;
 static const int kPortraitPx = 104;
 
