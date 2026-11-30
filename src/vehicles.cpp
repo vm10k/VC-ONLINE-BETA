@@ -900,10 +900,50 @@ static void FixDriverlessPlayerVehicles()
         if (logged++ < 10) Log("vehicules : modele %d au statut joueur sans conducteur, remis abandonne", ModelIndex(v));
     }
 }
+// Doublons : un vehicule local vide (pas dans la table reseau) colle a une copie ou un
+// vehicule reseau du meme modele a moins de 2 m. On detruit seulement le local.
+static void CleanDuplicateVehicles()
+{
+    static uint32_t last = 0;
+    uint32_t now = GetTickCount();
+    if (now - last < 80) return;
+    last = now;
 
+    Pool *pool = VehiclePool();
+    if (!pool) return;
+
+    void *kill[32];
+    int nk = 0;
+    for (int i = 0; i < pool->size && nk < 32; i++) {
+        if (pool->flags[i] & 0x80) continue;
+        void *v1 = pool->objects + i * VEHICLE_POOL_ENTRY;
+        if (!v1 || VehDriver(v1) || EntityStatus(v1) == STATUS_WRECKED) continue;
+        bool occupied = false;
+        for (int s = 0; s < 8; s++) if (VehPassenger(v1, s)) occupied = true;
+        if (occupied || FindByPtr(v1)) continue;
+
+        Vec3 p1 = Pos(v1);
+        int model1 = ModelIndex(v1);
+        for (auto &e : g_vehs) {
+            if (!e.used || !e.veh || e.veh == v1 || Stale(e)) continue;
+            if (ModelIndex(e.veh) != model1) continue;
+            float dx = Pos(e.veh).x - p1.x, dy = Pos(e.veh).y - p1.y, dz = Pos(e.veh).z - p1.z;
+            if (dx * dx + dy * dy + dz * dz >= 4.0f) continue;
+            Log("vehicules : doublon local (modele %d) detruit a cote de %08X", model1, e.id);
+            kill[nk++] = v1;
+            break;
+        }
+    }
+    for (int i = 0; i < nk; i++) {
+        void *v = kill[i];
+        WorldRemove(v);
+        RemoveReferencesToDeletedObject(v);
+        DeleteEntity(v);
+    }
+}
 void VehiclesFrame(bool inGame)
 {
-    if (inGame) { FixDriverlessPlayerVehicles(); CopyCollisions(); RunOverByPlayers(); MyCarHitsPlayers(); }
+if (inGame) { FixDriverlessPlayerVehicles(); CopyCollisions(); RunOverByPlayers(); MyCarHitsPlayers(); CleanDuplicateVehicles(); }
     static bool wasConnected[MAX_PLAYERS];
     for (int i = 0; i < MAX_PLAYERS; i++) {
         bool c = i != g_localId && g_players[i].connected;
