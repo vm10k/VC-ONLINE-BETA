@@ -829,10 +829,12 @@ static void BuildOptions()
         g_opts.push_back(o);
     };
     // VIDEO
-    C(TAB_VIDEO, "Rendu", 8, { 12, 9, 8 }, L"Moteur de rendu", L"Renderer", { L"Ray tracing (DXR)", L"Direct3D 9", L"Direct3D 8" },
-      { L"Ray tracing (DXR)", L"Direct3D 9", L"Direct3D 8" }, L"",
-      L"Ray tracing : rendu moderne + vrais rayons (RTX 20, RX 6000 et plus r\u00E9centes). Direct3D 9 : rendu moderne. Direct3D 8 : d'origine.",
-      L"Ray tracing: modern rendering + real rays (RTX 20, RX 6000 and newer). Direct3D 9: modern rendering. Direct3D 8: original.");
+   C(TAB_VIDEO, "Rendu", 8, { 8 }, L"Moteur de rendu", L"Renderer",
+  { L"Direct3D 8" },
+  { L"Direct3D 8" }, L"",
+  L"Direct3D 8 : d'origine.",
+  L"Direct3D 8: original.");
+  
     C(TAB_VIDEO, "Fenetre", 2, { 2, 1, 0 }, L"Affichage", L"Display", { L"Plein \u00E9cran fen\u00EAtr\u00E9", L"Fen\u00EAtre", L"Plein \u00E9cran" },
       { L"Borderless", L"Windowed", L"Fullscreen" }, L"",
       L"Plein \u00E9cran fen\u00EAtr\u00E9 (conseill\u00E9) : \u00E0 la r\u00E9solution du bureau. Fen\u00EAtre : 1280x720.",
@@ -857,7 +859,6 @@ static void BuildOptions()
     T2(TAB_VIDEO, "AfficherPseudos", 1, L"Pseudos des joueurs", L"Player names", L"Pseudo des autres joueurs au-dessus de leur t\u00EAte.", L"Other players' names above their heads.");
     T2(TAB_VIDEO, "CorpsMous", 0, L"Corps mous", L"Ragdolls", L"Un personnage tu\u00E9 ou percut\u00E9 s'effondre et roule comme un vrai corps.",
        L"A killed or run-over character collapses and tumbles like a real body.");
-    T2(TAB_VIDEO, "ChargerASI", 0, L"Mods .asi", L".asi mods", L"Charge les mods .asi du dossier du jeu, de scripts et de plugins.", L"Loads .asi mods from the game, scripts and plugins folders.");
     // RENDU MODERNE
     T2(TAB_RENDER, "OmbresSoleil", 1, L"Ombres du soleil", L"Sun shadows", L"B\u00E2timents, palmiers, v\u00E9hicules et personnages projettent une ombre qui suit le soleil.",
        L"Buildings, palm trees, vehicles and characters cast shadows that follow the sun.");
@@ -1653,10 +1654,10 @@ static void RenderTo(Bitmap &target, float scale)
     g.TranslateTransform(42.0f, 36.0f);
     g.RotateTransform(-8.0f);
     TextF(g, 1, L"Vice City", RectF(0, -14, 260, 66), 52.0f, FontStyleRegular, Color(255, 255, 255, 255), StringAlignmentNear, 4.0f, kPink);
-    PointF subPoly[4] = { PointF(136, 36), PointF(228, 36), PointF(214, 58), PointF(136, 58) };
+PointF subPoly[4] = { PointF(120, 36), PointF(212, 36), PointF(198, 58), PointF(120, 58) };
     SolidBrush gBr(kGreen);
     g.FillPolygon(&gBr, subPoly, 4);
-    TextF(g, 3, L"ONLINE", RectF(138, 35, 78, 24), 19.0f, FontStyleBold, Color(255, 255, 255, 255), StringAlignmentCenter, 1.5f);
+TextF(g, 3, L"ONLINE", RectF(122, 35, 78, 24), 19.0f, FontStyleBold, Color(255, 255, 255, 255), StringAlignmentCenter, 1.5f);
     g.Restore(st);
 
     // Top-right "MAIN MENU" (Pricedown)
