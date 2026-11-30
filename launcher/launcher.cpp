@@ -1653,10 +1653,10 @@ static void RenderTo(Bitmap &target, float scale)
     g.TranslateTransform(42.0f, 36.0f);
     g.RotateTransform(-8.0f);
     TextF(g, 1, L"Vice City", RectF(0, -14, 260, 66), 52.0f, FontStyleRegular, Color(255, 255, 255, 255), StringAlignmentNear, 4.0f, kPink);
-    PointF subPoly[4] = { PointF(146, 36), PointF(238, 36), PointF(224, 58), PointF(146, 58) };
+    PointF subPoly[4] = { PointF(136, 36), PointF(228, 36), PointF(214, 58), PointF(136, 58) };
     SolidBrush gBr(kGreen);
     g.FillPolygon(&gBr, subPoly, 4);
-    TextF(g, 3, L"ONLINE", RectF(148, 35, 78, 24), 19.0f, FontStyleBold, Color(255, 255, 255, 255), StringAlignmentCenter, 1.5f);
+    TextF(g, 3, L"ONLINE", RectF(138, 35, 78, 24), 19.0f, FontStyleBold, Color(255, 255, 255, 255), StringAlignmentCenter, 1.5f);
     g.Restore(st);
 
     // Top-right "MAIN MENU" (Pricedown)
