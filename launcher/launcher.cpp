@@ -829,11 +829,10 @@ static void BuildOptions()
         g_opts.push_back(o);
     };
     // VIDEO
-    C(TAB_VIDEO, "Rendu", 8, { 12, 8 }, L"Moteur de rendu", L"Renderer",
-      { L"Ray tracing (DXR)", L"Direct3D 8" },
-      { L"Ray tracing (DXR)", L"Direct3D 8" }, L"",
-      L"Ray tracing : rendu moderne + vrais rayons. Direct3D 8 : rendu d'origine.",
-      L"Ray tracing: modern rendering + real rays. Direct3D 8: original.");
+    C(TAB_VIDEO, "Rendu", 8, { 12, 9, 8 }, L"Moteur de rendu", L"Renderer", { L"Ray tracing (DXR)", L"Direct3D 9", L"Direct3D 8" },
+      { L"Ray tracing (DXR)", L"Direct3D 9", L"Direct3D 8" }, L"",
+      L"Ray tracing : rendu moderne + vrais rayons (RTX 20, RX 6000 et plus r\u00E9centes). Direct3D 9 : rendu moderne. Direct3D 8 : d'origine.",
+      L"Ray tracing: modern rendering + real rays (RTX 20, RX 6000 and newer). Direct3D 9: modern rendering. Direct3D 8: original.");
     C(TAB_VIDEO, "Fenetre", 2, { 2, 1, 0 }, L"Affichage", L"Display", { L"Plein \u00E9cran fen\u00EAtr\u00E9", L"Fen\u00EAtre", L"Plein \u00E9cran" },
       { L"Borderless", L"Windowed", L"Fullscreen" }, L"",
       L"Plein \u00E9cran fen\u00EAtr\u00E9 (conseill\u00E9) : \u00E0 la r\u00E9solution du bureau. Fen\u00EAtre : 1280x720.",
@@ -948,7 +947,7 @@ static void BuildOptions()
 static std::string GameIni() { return Narrow(g_gameDir + L"coop.ini"); }
 static int OptGet(const Opt &o) { return GetPrivateProfileIntA("VCCoop", o.key, o.def, GameIni().c_str()); }
 static void OptSet(const Opt &o, int v) { char b[16]; wsprintfA(b, "%d", v); WritePrivateProfileStringA("VCCoop", o.key, b, GameIni().c_str()); }
-static int RenderVal() { return g_gameDir.empty() ? 8 : GetPrivateProfileIntA("VCCoop", "Rendu", 8, GameIni().c_str()); }
+static int RenderVal() { return g_gameDir.empty() ? 9 : GetPrivateProfileIntA("VCCoop", "Rendu", 9, GameIni().c_str()); }
 static bool Modern() { int r = RenderVal(); return r == 9 || r == 12; }
 // Carte capable de ray tracing (DXR) : Vice City Online\vcrt64.exe --probe au demarrage (-1 : pas encore su, 0 : non, 1 : oui).
 static volatile int g_rtProbe = -1;
