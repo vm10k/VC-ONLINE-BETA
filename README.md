@@ -1,17 +1,17 @@
 # Vice City Online
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/96b49db5-199e-4210-baf4-9252e252e247" alt="Vice City Online Logo" width="260">
+  <img src="https://github.com/user-attachments/assets/b2b51df1-ef88-4f9b-9b9c-55f3f43d2300" alt="Vice City Online Logo" width="180">
 </p>
 
 <p align="center">
-  **A multiplayer experience for Grand Theft Auto: Vice City**
+  <strong>A multiplayer experience for Grand Theft Auto: Vice City</strong>
   <br>
-  *Based on [VCCoop](https://github.com/Parricidium/VCCoop) by Parricidium*
+  Based on <a href="https://github.com/Parricidium/VCCoop">VCCoop</a> by Parricidium
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/dcbbc780-dfd7-4b4f-93ca-3deb98bd5e2b" alt="Vice City Online Launcher" width="970">
+  <img src="https://github.com/user-attachments/assets/dcbbc780-dfd7-4b4f-93ca-3deb98bd5e2b" alt="Vice City Online Launcher" width="90%">
 </p>
 
 ---
