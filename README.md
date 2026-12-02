@@ -1,4 +1,4 @@
-# Vice City Online
+# Vice City Online - BETA 
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/b2b51df1-ef88-4f9b-9b9c-55f3f43d2300" alt="Vice City Online Logo" width="180">
