@@ -7,7 +7,7 @@
 <p align="center">
   <strong>A multiplayer experience for Grand Theft Auto: Vice City</strong>
   <br>
-  Based on <a href="https://github.com/Parricidium/VCCoop">VCCoop</a> by Parricidium
+  Based on <a href="https://github.com/Parricidium/VCCoop">VCCoop</a> 
 </p>
 
 <p align="center">
