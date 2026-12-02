@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/dcbbc780-dfd7-4b4f-93ca-3deb98bd5e2b" alt="Vice City Online Launcher" width="90%">
+  <img src="https://github.com/user-attachments/assets/e77cd727-edfb-4044-91bf-99ca6a1fae23" alt="Vice City Online Launcher" width="90%">
 </p>
 
 ---
